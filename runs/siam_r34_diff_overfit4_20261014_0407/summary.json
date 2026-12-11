@@ -1,0 +1,10 @@
+{
+  "run": "siam_r34_diff_overfit4_20261014_0407",
+  "model": "siam_r34_diff",
+  "best_epoch": 39,
+  "best_val_f1@0.5": 0.9620339329979781,
+  "best_val_iou@0.5": 0.9268452636189157,
+  "epochs_run": 54,
+  "total_time_min": 1.4862545291582743,
+  "params_M": 24.438561
+}

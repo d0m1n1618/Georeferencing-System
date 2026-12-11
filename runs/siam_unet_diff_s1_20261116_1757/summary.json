@@ -1,0 +1,10 @@
+{
+  "run": "siam_unet_diff_s1_20261116_1757",
+  "model": "siam_unet_diff",
+  "best_epoch": 58,
+  "best_val_f1@0.5": 0.8936416711395176,
+  "best_val_iou@0.5": 0.8077325834026514,
+  "epochs_run": 60,
+  "total_time_min": 21.79947376648585,
+  "params_M": 7.858881
+}

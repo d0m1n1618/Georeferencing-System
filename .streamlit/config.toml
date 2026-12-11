@@ -1,0 +1,11 @@
+# Ustawienia aplikacji demonstracyjnej (streamlit run app/demo.py)
+[server]
+# sceny GeoTIFF bywają duże - domyślny limit 200 MB to za mało
+maxUploadSize = 2000
+
+[client]
+# bez przycisku "Deploy" i menu deweloperskiego
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false

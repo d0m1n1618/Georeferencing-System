@@ -1,0 +1,65 @@
+{
+  "perm_test": {
+    "n_objects": {
+      "median_train": 26.0,
+      "median_test": 9.0,
+      "hits": 0,
+      "n_perm": 20000,
+      "p": 4.999750012499375e-05
+    },
+    "change_frac": {
+      "median_train": 0.028550148010253906,
+      "median_test": 0.014879226684570312,
+      "hits": 5,
+      "n_perm": 20000,
+      "p": 0.0002999850007499625
+    }
+  },
+  "object_area_median_train": 849.0,
+  "object_area_median_test": 933.0,
+  "share_le5_objects_train": 0.25588697017268447,
+  "share_le5_objects_test": 0.3620689655172414,
+  "adjacency": {
+    "min_corr": 0.8,
+    "max_ratio": 2.0,
+    "n_adjacent_pairs": 633,
+    "pairs_by_subsets": {
+      "test-test": 76,
+      "train-train": 399,
+      "train-val": 143,
+      "val-val": 15
+    },
+    "n_images_in_groups": 670,
+    "n_groups": 126,
+    "largest_groups": [
+      87,
+      33,
+      30,
+      28,
+      23
+    ],
+    "groups_by_subsets": {
+      "test": 52,
+      "train": 33,
+      "train+val": 40,
+      "val": 1
+    },
+    "images_with_neighbour": {
+      "train": [
+        457,
+        543
+      ],
+      "val": [
+        85,
+        94
+      ],
+      "test": [
+        128,
+        348
+      ]
+    },
+    "val_touching_train": 77,
+    "groups_mixing_official_train_test": 0,
+    "strongest_corr_official_train_test": 0.6353
+  }
+}

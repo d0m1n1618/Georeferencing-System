@@ -1,0 +1,32 @@
+# Konfiguracja treningu. Każdy parametr można nadpisać z linii poleceń, np.:
+#   python -m src.train --model ef_unet --epochs 40
+data_config: "configs/data.yaml"
+
+model: siam_r34_diff          # jeden z: ef_unet, siam_unet_diff, siam_unet_conc,
+                              #          siam_r34_diff, siam_r34_conc, siam_r34_diff_scratch
+run_name: null                # null => <model>_<data>_<godzina>
+seed: 42
+
+epochs: 60
+early_stopping_patience: 15   # zatrzymaj, gdy F1 na walidacji nie rośnie przez tyle epok
+optimizer:
+  lr: 3.0e-4
+  weight_decay: 1.0e-4
+scheduler: cosine             # cosine (spadek LR do lr*min_lr_factor) albo none
+min_lr_factor: 0.01
+amp: true                     # mieszana precyzja na GPU
+
+loss:
+  name: bce_dice              # bce | dice | bce_dice | focal
+  bce_weight: 1.0
+  dice_weight: 1.0
+  pos_weight: null            # np. 20.5 = stosunek tło:zmiana w train (tylko dla bce/bce_dice)
+  focal_alpha: 0.25
+  focal_gamma: 2.0
+
+validation:
+  mode: full                  # full = całe obrazy 1024x1024; tiles = kafle patch_size
+  batch_size: 2
+  threshold: 0.5              # próg do monitorowania; ostateczny próg dobiera evaluate.py na walidacji
+
+normalization: dataset        # dataset (norm_stats.json z train) | imagenet

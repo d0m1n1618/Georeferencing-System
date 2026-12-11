@@ -1,0 +1,41 @@
+{
+  "model": "siam_r34_conc",
+  "checkpoint": "best.pt",
+  "epoch": 68,
+  "subset": "test",
+  "swapped_order": false,
+  "match_colors": false,
+  "tta": "d4",
+  "ensemble_runs": [],
+  "threshold_from_val": 0.51,
+  "val_f1_at_threshold": 0.9178185013395948,
+  "metrics_at_threshold": {
+    "threshold": 0.51,
+    "precision": 0.8198362789149958,
+    "recall": 0.8405068077752873,
+    "f1": 0.8300428739253123,
+    "iou": 0.7094643516640489,
+    "oa": 0.985976180811038,
+    "kappa": 0.8227304079646559,
+    "tp": 12496161,
+    "fp": 2746103,
+    "fn": 2371251,
+    "tn": 347290933
+  },
+  "metrics_at_0.5": {
+    "threshold": 0.5,
+    "precision": 0.8181987796056529,
+    "recall": 0.8421211438816655,
+    "f1": 0.8299876216107551,
+    "iou": 0.7093836244308785,
+    "oa": 0.9859437421820629,
+    "kappa": 0.8226580166465087,
+    "tp": 12520162,
+    "fp": 2781941,
+    "fn": 2347250,
+    "tn": 347255095
+  },
+  "inference_ms_per_1024px_image": 150.59675838150557,
+  "n_images": 348,
+  "aggregation": "globalnie po wszystkich pikselach, ca\u0142e obrazy 1024x1024"
+}

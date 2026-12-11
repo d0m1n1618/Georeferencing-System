@@ -1,0 +1,24 @@
+{
+  "height_px": 1024,
+  "width_px": 1024,
+  "change_px": 31111,
+  "change_fraction": 0.029669761657714844,
+  "n_objects": 54,
+  "largest_object_px": 2597,
+  "gsd_m": 0.5,
+  "change_area_m2": 7777.75,
+  "largest_object_m2": 649.25,
+  "analysed_area_m2": 262144.0,
+  "threshold": 0.425,
+  "scale_factor": 1.0,
+  "seconds": 0.13732504844665527,
+  "georeferenced": false,
+  "crs": null,
+  "warnings": [],
+  "files": {
+    "maska": "train_640_maska.png",
+    "nakladka": "train_640_nakladka.png",
+    "prawdopodobienstwo": "train_640_prawdopodobienstwo.png",
+    "statystyki_csv": "train_640_statystyki.csv"
+  }
+}

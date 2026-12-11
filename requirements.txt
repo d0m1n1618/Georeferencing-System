@@ -1,0 +1,12 @@
+# PyTorch instaluj osobno wg https://pytorch.org/get-started/locally/
+# (wybierz wersję z CUDA, jeśli masz kartę NVIDIA), np.:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+numpy>=1.26
+pandas>=2.1
+pillow>=10.0
+scipy>=1.11
+matplotlib>=3.8
+pyyaml>=6.0
+# demonstrator (app/demo.py) i obsługa GeoTIFF (src/geo.py)
+streamlit>=1.36
+rasterio>=1.3

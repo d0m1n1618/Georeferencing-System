@@ -1,0 +1,60 @@
+train:
+  data_config: configs/data.yaml
+  model: siam_r34_conc
+  run_name: siam_r34_conc_20261014_0537
+  seed: 42
+  epochs: 60
+  early_stopping_patience: 15
+  optimizer:
+    lr: 0.0003
+    weight_decay: 0.0001
+  scheduler: cosine
+  min_lr_factor: 0.01
+  amp: true
+  loss:
+    name: bce_dice
+    bce_weight: 1.0
+    dice_weight: 1.0
+    pos_weight: null
+    focal_alpha: 0.25
+    focal_gamma: 2.0
+  validation:
+    mode: full
+    batch_size: 2
+    threshold: 0.5
+  normalization: dataset
+  overfit: 0
+data:
+  data:
+    root: LEVIR-CD+/LEVIR-CD+
+    splits_dir: data/splits
+    report_dir: outputs/data_report
+    mask_threshold: 127
+  split:
+    val_fraction: 0.15
+    seed: 42
+    n_bins: 5
+  loader:
+    patch_size: 256
+    batch_size: 8
+    num_workers: 4
+    crops_per_image: 4
+    preload: true
+  augment:
+    hflip: 0.5
+    vflip: 0.5
+    rot90: true
+    swap_ab: 0.0
+    photometric:
+      p: 0.5
+      brightness: 0.1
+      contrast: 0.1
+norm:
+  mean:
+  - 0.394547415673313
+  - 0.38940742065858913
+  - 0.33224949612027066
+  std:
+  - 0.19705087135265023
+  - 0.18747029882856003
+  - 0.1723440969313209

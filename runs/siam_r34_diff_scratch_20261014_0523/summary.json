@@ -1,0 +1,10 @@
+{
+  "run": "siam_r34_diff_scratch_20261014_0523",
+  "model": "siam_r34_diff_scratch",
+  "best_epoch": 57,
+  "best_val_f1@0.5": 0.8788335245697292,
+  "best_val_iou@0.5": 0.7838564065452087,
+  "epochs_run": 60,
+  "total_time_min": 13.530988029638927,
+  "params_M": 24.438561
+}

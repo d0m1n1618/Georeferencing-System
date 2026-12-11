@@ -1,0 +1,45 @@
+{
+  "model": "siam_r34_conc",
+  "checkpoint": "best.pt",
+  "epoch": 165,
+  "subset": "test",
+  "swapped_order": false,
+  "match_colors": false,
+  "tta": "d4",
+  "ensemble_runs": [
+    "runs/siam_r34_conc_p512_e240_noes_swap0.5_photo_s2_20261210_1104",
+    "runs/siam_r34_conc_p512_e240_noes_swap0.5_photo_s42_20261210_0205",
+    "runs/siam_r34_conc_p512_e240_noes_swap0.5_photo_s1_20261210_0525"
+  ],
+  "threshold_from_val": 0.37,
+  "val_f1_at_threshold": 0.9210582336393409,
+  "metrics_at_threshold": {
+    "threshold": 0.37,
+    "precision": 0.8054723907004823,
+    "recall": 0.8762431551637905,
+    "f1": 0.8393686682155159,
+    "iou": 0.723200076741834,
+    "oa": 0.9863356694407847,
+    "kappa": 0.8322461972338154,
+    "tp": 13027468,
+    "fp": 3146231,
+    "fn": 1839944,
+    "tn": 346890805
+  },
+  "metrics_at_0.5": {
+    "threshold": 0.5,
+    "precision": 0.8258249650042678,
+    "recall": 0.8588058903593981,
+    "f1": 0.8419925850146048,
+    "iou": 0.7271046576374678,
+    "oa": 0.9868674086428236,
+    "kappa": 0.835144322708167,
+    "tp": 12768221,
+    "fp": 2692950,
+    "fn": 2099191,
+    "tn": 347344086
+  },
+  "inference_ms_per_1024px_image": 452.24880346821624,
+  "n_images": 348,
+  "aggregation": "globalnie po wszystkich pikselach, ca\u0142e obrazy 1024x1024"
+}

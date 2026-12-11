@@ -1,0 +1,10 @@
+{
+  "run": "ef_unet_20261014_0445",
+  "model": "ef_unet",
+  "best_epoch": 54,
+  "best_val_f1@0.5": 0.8797423417789817,
+  "best_val_iou@0.5": 0.7853035730869472,
+  "epochs_run": 60,
+  "total_time_min": 16.508891705671946,
+  "params_M": 7.859745
+}

@@ -1,0 +1,26 @@
+{
+  "seed": 42,
+  "val_fraction": 0.15,
+  "n_bins": 5,
+  "subsets": {
+    "train": {
+      "n_images": 543,
+      "n_empty": 55,
+      "mean_change_frac": 0.04654075032439676,
+      "global_change_frac": 0.0465407503243968
+    },
+    "val": {
+      "n_images": 94,
+      "n_empty": 10,
+      "mean_change_frac": 0.046338639360793056,
+      "global_change_frac": 0.04633863936079309
+    },
+    "test": {
+      "n_images": 348,
+      "n_empty": 14,
+      "mean_change_frac": 0.040743301654684094,
+      "global_change_frac": 0.040743301654684136
+    }
+  },
+  "norm_stats": "norm_stats.json"
+}

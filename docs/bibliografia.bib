@@ -1,0 +1,436 @@
+% =====================================================================
+% Bibliografia pracy inżynierskiej:
+% "System georeferencyjny do wykrywania zmian zabudowy na obrazach
+%  satelitarnych z wykorzystaniem sieci neuronowych"
+%
+% Konwencja pola `note`:
+%   ZWERYFIKOWANE <data>   - dane sprawdzone w źródle (strona wydawcy/arXiv/PDF)
+%   DO SPRAWDZENIA         - wpis z pamięci lub z dokumentu kontekstowego;
+%                            przed oddaniem pracy sprawdzić strony, DOI, autorów
+% Pole `keywords` mówi, do czego w pracy używamy danej pozycji.
+% Kodowanie: UTF-8 (w LaTeX użyj biber/biblatex albo zamień znaki diakrytyczne).
+% =====================================================================
+
+% ---------------------------------------------------------------------
+% Zbiór danych LEVIR-CD / LEVIR-CD+ i pokrewne
+% ---------------------------------------------------------------------
+
+@article{chen2020stanet,
+  author   = {Chen, Hao and Shi, Zhenwei},
+  title    = {A Spatial-Temporal Attention-Based Method and a New Dataset for Remote Sensing Image Change Detection},
+  journal  = {Remote Sensing},
+  year     = {2020},
+  volume   = {12},
+  number   = {10},
+  pages    = {1662},
+  doi      = {10.3390/rs12101662},
+  keywords = {LEVIR-CD, STANet, zbiór danych, metryki},
+  note     = {DO SPRAWDZENIA (dane z dokumentu kontekstowego [S7]); potwierdzić, czy enkoder ResNet był pretrenowany na ImageNet}
+}
+
+@article{shen2021s2looking,
+  author   = {Shen, Li and Lu, Yao and Chen, Hao and Wei, Hao and Xie, Donghai and Yue, Jiabao and Chen, Rui and Lv, Shouye and Jiang, Bitao},
+  title    = {{S2Looking}: A Satellite Side-Looking Dataset for Building Change Detection},
+  journal  = {Remote Sensing},
+  year     = {2021},
+  volume   = {13},
+  number   = {24},
+  pages    = {5094},
+  doi      = {10.3390/rs13245094},
+  keywords = {LEVIR-CD+ (źródło cytowania wskazane przez TorchGeo), kontekst S2Looking},
+  note     = {DO SPRAWDZENIA: pełna lista autorów (wpisana z pamięci); DOI/tom z dokumentu kontekstowego [S5]}
+}
+
+@misc{s2looking_repo,
+  author       = {{S2Looking Dataset Authors}},
+  title        = {{S2Looking/Dataset} -- repozytorium dystrybucyjne zbiorów {S2Looking} i {LEVIR-CD+}},
+  howpublished = {\url{https://github.com/S2Looking/Dataset}},
+  urldate      = {2026-10-13},
+  keywords     = {LEVIR-CD+, źródło danych},
+  note         = {Źródło pobrania danych [S1]}
+}
+
+@misc{torchgeo_levircdplus,
+  author       = {{TorchGeo Contributors}},
+  title        = {{LEVIR-CD+} -- dokumentacja {TorchGeo}},
+  howpublished = {\url{https://docs.torchgeo.org/en/stable/api/datasets/levircd-plus.html}},
+  urldate      = {2026-10-13},
+  keywords     = {LEVIR-CD+, parametry zbioru},
+  note         = {[S2]}
+}
+
+@misc{levir_website,
+  author       = {Chen, Hao and Shi, Zhenwei},
+  title        = {{LEVIR-CD}: A Large Scale Remote Sensing Building Change Detection Dataset},
+  howpublished = {\url{https://justchenhao.github.io/LEVIR/}},
+  urldate      = {2026-10-13},
+  keywords     = {LEVIR-CD, licencja, informacje lokalizacyjne},
+  note         = {[S3]}
+}
+
+% ---------------------------------------------------------------------
+% Metody wykrywania zmian (change detection)
+% ---------------------------------------------------------------------
+
+@inproceedings{daudt2018fcsiam,
+  author    = {Daudt, Rodrigo Caye and Le Saux, Bertrand and Boulch, Alexandre},
+  title     = {Fully Convolutional Siamese Networks for Change Detection},
+  booktitle = {2018 25th IEEE International Conference on Image Processing (ICIP)},
+  year      = {2018},
+  pages     = {4063--4067},
+  doi       = {10.1109/ICIP.2018.8451652},
+  eprint    = {1810.08462},
+  archivePrefix = {arXiv},
+  keywords  = {FC-EF, FC-Siam-conc, FC-Siam-diff, wczesna fuzja vs sieć syjamska, baseline},
+  note      = {ZWERYFIKOWANE 2026-10-14: autorzy, konferencja, strony; DO SPRAWDZENIA: DOI oraz nazwy FC-EF/FC-Siam-conc/FC-Siam-diff w treści PDF}
+}
+
+@article{chen2021bit,
+  author   = {Chen, Hao and Qi, Zipeng and Shi, Zhenwei},
+  title    = {Remote Sensing Image Change Detection with Transformers},
+  journal  = {IEEE Transactions on Geoscience and Remote Sensing},
+  year     = {2021},
+  doi      = {10.1109/TGRS.2021.3095166},
+  eprint   = {2103.00208},
+  archivePrefix = {arXiv},
+  keywords = {BIT, enkoder ResNet-18, transformery},
+  note     = {ZWERYFIKOWANE 2026-10-14: autorzy, użycie ResNet18 (abstrakt); tom/numer artykułu do sprawdzenia}
+}
+
+@inproceedings{bandara2022changeformer,
+  author    = {Bandara, Wele Gedara Chaminda and Patel, Vishal M.},
+  title     = {A Transformer-Based Siamese Network for Change Detection},
+  booktitle = {IGARSS 2022 -- 2022 IEEE International Geoscience and Remote Sensing Symposium},
+  year      = {2022},
+  doi       = {10.1109/IGARSS46834.2022.9883686},
+  keywords  = {ChangeFormer, sieci syjamskie},
+  note      = {DO SPRAWDZENIA (z dokumentu kontekstowego [S10]): strony}
+}
+
+@article{wei2024cdnext,
+  author   = {Wei, Junjie and Sun, Kang and Li, Wei and Li, Wenqi and Gao, Song and Miao, Shuo and Zhou, Qing and Liu, Jia},
+  title    = {Robust Change Detection for Remote Sensing Images Based on Temporospatial Interactive Attention Module},
+  journal  = {International Journal of Applied Earth Observation and Geoinformation},
+  year     = {2024},
+  volume   = {128},
+  pages    = {103767},
+  doi      = {10.1016/j.jag.2024.103767},
+  keywords = {CDNeXt, wynik referencyjny na LEVIR-CD+ (kontekst)},
+  note     = {DO SPRAWDZENIA: rozwinięcia imion autorów (w dokumencie kontekstowym były tylko inicjały) [S6]}
+}
+
+@article{shafique2022review,
+  author   = {Shafique, Ayesha and Cao, Guo and Khan, Zia and Asad, Muhammad and Aslam, Muhammad},
+  title    = {Deep Learning-Based Change Detection in Remote Sensing Images: A Review},
+  journal  = {Remote Sensing},
+  year     = {2022},
+  volume   = {14},
+  number   = {4},
+  pages    = {871},
+  doi      = {10.3390/rs14040871},
+  keywords = {przegląd literatury, typologia metod, metryki},
+  note     = {DO SPRAWDZENIA (z dokumentu kontekstowego [S8])}
+}
+
+% ---------------------------------------------------------------------
+% Architektury i uczenie sieci
+% ---------------------------------------------------------------------
+
+@inproceedings{bromley1993siamese,
+  author    = {Bromley, Jane and Guyon, Isabelle and LeCun, Yann and S{\"a}ckinger, Eduard and Shah, Roopak},
+  title     = {Signature Verification using a ``{Siamese}'' Time Delay Neural Network},
+  booktitle = {Advances in Neural Information Processing Systems 6 (NIPS 1993)},
+  year      = {1993},
+  pages     = {737--744},
+  keywords  = {pojęcie sieci syjamskiej, współdzielone wagi},
+  note      = {DO SPRAWDZENIA (z pamięci)}
+}
+
+@inproceedings{ronneberger2015unet,
+  author    = {Ronneberger, Olaf and Fischer, Philipp and Brox, Thomas},
+  title     = {{U-Net}: Convolutional Networks for Biomedical Image Segmentation},
+  booktitle = {Medical Image Computing and Computer-Assisted Intervention -- MICCAI 2015},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {9351},
+  pages     = {234--241},
+  year      = {2015},
+  publisher = {Springer},
+  doi       = {10.1007/978-3-319-24574-4_28},
+  keywords  = {U-Net, połączenia skip, dekoder},
+  note      = {DO SPRAWDZENIA (z pamięci)}
+}
+
+@inproceedings{he2016resnet,
+  author    = {He, Kaiming and Zhang, Xiangyu and Ren, Shaoqing and Sun, Jian},
+  title     = {Deep Residual Learning for Image Recognition},
+  booktitle = {Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},
+  year      = {2016},
+  pages     = {770--778},
+  doi       = {10.1109/CVPR.2016.90},
+  keywords  = {ResNet, enkoder},
+  note      = {DO SPRAWDZENIA (z pamięci)}
+}
+
+@inproceedings{deng2009imagenet,
+  author    = {Deng, Jia and Dong, Wei and Socher, Richard and Li, Li-Jia and Li, Kai and Fei-Fei, Li},
+  title     = {{ImageNet}: A Large-Scale Hierarchical Image Database},
+  booktitle = {2009 IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},
+  year      = {2009},
+  pages     = {248--255},
+  doi       = {10.1109/CVPR.2009.5206848},
+  keywords  = {ImageNet, wagi pretrenowane},
+  note      = {DO SPRAWDZENIA (z pamięci)}
+}
+
+@inproceedings{yosinski2014transferable,
+  author    = {Yosinski, Jason and Clune, Jeff and Bengio, Yoshua and Lipson, Hod},
+  title     = {How Transferable Are Features in Deep Neural Networks?},
+  booktitle = {Advances in Neural Information Processing Systems 27 (NIPS 2014)},
+  year      = {2014},
+  pages     = {3320--3328},
+  keywords  = {transfer learning, enkoder pretrenowany vs od zera},
+  note      = {DO SPRAWDZENIA (z pamięci)}
+}
+
+@inproceedings{milletari2016vnet,
+  author    = {Milletari, Fausto and Navab, Nassir and Ahmadi, Seyed-Ahmad},
+  title     = {{V-Net}: Fully Convolutional Neural Networks for Volumetric Medical Image Segmentation},
+  booktitle = {2016 Fourth International Conference on 3D Vision (3DV)},
+  year      = {2016},
+  pages     = {565--571},
+  doi       = {10.1109/3DV.2016.79},
+  eprint    = {1606.04797},
+  archivePrefix = {arXiv},
+  keywords  = {strata Dice, nierównowaga klas},
+  note      = {ZWERYFIKOWANE 2026-10-14: autorzy, tytuł, arXiv; strony i DOI do sprawdzenia}
+}
+
+@inproceedings{lin2017focal,
+  author    = {Lin, Tsung-Yi and Goyal, Priya and Girshick, Ross and He, Kaiming and Doll{\'a}r, Piotr},
+  title     = {Focal Loss for Dense Object Detection},
+  booktitle = {Proceedings of the IEEE International Conference on Computer Vision (ICCV)},
+  year      = {2017},
+  pages     = {2980--2988},
+  doi       = {10.1109/ICCV.2017.324},
+  keywords  = {Focal Loss (wariant opcjonalny)},
+  note      = {DO SPRAWDZENIA (z pamięci)}
+}
+
+@inproceedings{loshchilov2019adamw,
+  author    = {Loshchilov, Ilya and Hutter, Frank},
+  title     = {Decoupled Weight Decay Regularization},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2019},
+  eprint    = {1711.05101},
+  archivePrefix = {arXiv},
+  keywords  = {AdamW, optymalizator},
+  note      = {ZWERYFIKOWANE 2026-10-14}
+}
+
+@inproceedings{micikevicius2018mixed,
+  author    = {Micikevicius, Paulius and Narang, Sharan and Alben, Jonah and Diamos, Gregory and Elsen, Erich and Garcia, David and Ginsburg, Boris and Houston, Michael and Kuchaiev, Oleksii and Venkatesh, Ganesh and Wu, Hao},
+  title     = {Mixed Precision Training},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2018},
+  keywords  = {trening w mieszanej precyzji (AMP)},
+  note      = {DO SPRAWDZENIA (z pamięci)}
+}
+
+@inproceedings{paszke2019pytorch,
+  author    = {Paszke, Adam and others},
+  title     = {{PyTorch}: An Imperative Style, High-Performance Deep Learning Library},
+  booktitle = {Advances in Neural Information Processing Systems 32 (NeurIPS 2019)},
+  year      = {2019},
+  keywords  = {framework},
+  note      = {DO SPRAWDZENIA (z pamięci): uzupełnić pełną listę autorów i strony}
+}
+
+% ---------------------------------------------------------------------
+% Metodyka podziału danych
+% ---------------------------------------------------------------------
+
+@article{roberts2017cv,
+  author   = {Roberts, David R. and Bahn, Volker and Ciuti, Simone and Boyce, Mark S. and Elith, Jane and Guillera-Arroita, Gurutzeta and Hauenstein, Severin and Lahoz-Monfort, Jos{\'e} J. and Schr{\"o}der, Boris and Thuiller, Wilfried and Warton, David I. and Wintle, Brendan A. and Hartig, Florian and Dormann, Carsten F.},
+  title    = {Cross-Validation Strategies for Data with Temporal, Spatial, Hierarchical, or Phylogenetic Structure},
+  journal  = {Ecography},
+  year     = {2017},
+  volume   = {40},
+  number   = {8},
+  pages    = {913--929},
+  doi      = {10.1111/ecog.02881},
+  keywords = {przeciek przestrzenny, podział przed kafelkowaniem},
+  note     = {ZWERYFIKOWANE 2026-10-14: tytuł, czasopismo, DOI; tom/strony i pełna lista autorów do sprawdzenia}
+}
+
+% ---------------------------------------------------------------------
+% Narzędzia GIS
+% ---------------------------------------------------------------------
+
+@misc{rasterio_georef,
+  author       = {{Rasterio Developers}},
+  title        = {Rasterio: Georeferencing},
+  howpublished = {\url{https://rasterio.readthedocs.io/en/stable/topics/georeferencing.html}},
+  urldate      = {2026-10-13},
+  keywords     = {GeoTIFF, CRS, transformacja affine},
+  note         = {[S17]}
+}
+
+@misc{gdal_docs,
+  author       = {{GDAL/OGR contributors}},
+  title        = {{GDAL/OGR} Geospatial Data Abstraction software Library},
+  howpublished = {\url{https://gdal.org/en/stable/}},
+  urldate      = {2026-10-13},
+  keywords     = {przetwarzanie rastrów, reprojekcja},
+  note         = {[S22]}
+}
+
+% ---------------------------------------------------------------------
+% Analiza istniejących rozwiązań (dokumentacja producentów)
+% ---------------------------------------------------------------------
+
+@misc{google_earth_detect_change,
+  author       = {{Google}},
+  title        = {Google Earth -- Detect change (Experimental)},
+  howpublished = {\url{https://developers.google.com/maps/documentation/earth/detect-change?hl=pl}},
+  urldate      = {2026-10-13},
+  keywords     = {analiza rynku},
+  note         = {[S12]}
+}
+
+@misc{esri_change_detection_wizard,
+  author       = {{Esri}},
+  title        = {{ArcGIS Pro} -- Change Detection Wizard},
+  howpublished = {\url{https://doc.esri.com/en/arcgis-pro/latest/help/analysis/image-analyst/spectral-change-detection.html}},
+  urldate      = {2026-10-13},
+  keywords     = {analiza rynku},
+  note         = {[S13]}
+}
+
+@misc{planet_rbcd,
+  author       = {{Planet Labs}},
+  title        = {Road \& Building Change Detection},
+  howpublished = {\url{https://docs.planet.com/data/analytic-feeds/road-building-change-detection/}},
+  urldate      = {2026-10-13},
+  keywords     = {analiza rynku},
+  note         = {[S14]; specyfikacja techniczna: https://docs.planet.com/data/analytic-feeds/road-building-change-detection/techspec/ [S15]}
+}
+
+@misc{picterra,
+  author       = {{Picterra}},
+  title        = {Picterra -- platforma {GeoAI}},
+  howpublished = {\url{https://picterra.ch/}},
+  urldate      = {2026-10-13},
+  keywords     = {analiza rynku},
+  note         = {[S18]; zakres modułów change detection do weryfikacji}
+}
+
+@misc{geoportal_orto,
+  author       = {{Główny Urząd Geodezji i Kartografii}},
+  title        = {Geoportal.gov.pl -- Ortofotomapa},
+  howpublished = {\url{https://www.geoportal.gov.pl/pl/dane/ortofotomapa-orto/}},
+  urldate      = {2026-10-13},
+  keywords     = {dane do demonstratora, analiza rynku},
+  note         = {[S16]}
+}
+
+% ---------------------------------------------------------------------
+% Dopisane przy treningu i ewaluacji (2026-10-14)
+% ---------------------------------------------------------------------
+
+@inproceedings{kingma2015adam,
+  author    = {Kingma, Diederik P. and Ba, Jimmy},
+  title     = {Adam: A Method for Stochastic Optimization},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2015},
+  eprint    = {1412.6980},
+  archivePrefix = {arXiv},
+  keywords  = {Adam (podstawa AdamW)},
+  note      = {DO SPRAWDZENIA (z pamięci)}
+}
+
+@inproceedings{loshchilov2017sgdr,
+  author    = {Loshchilov, Ilya and Hutter, Frank},
+  title     = {{SGDR}: Stochastic Gradient Descent with Warm Restarts},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2017},
+  eprint    = {1608.03983},
+  archivePrefix = {arXiv},
+  keywords  = {harmonogram kosinusowy współczynnika uczenia},
+  note      = {DO SPRAWDZENIA (z pamięci); używamy kosinusowego spadku bez restartów}
+}
+
+@article{cohen1960kappa,
+  author   = {Cohen, Jacob},
+  title    = {A Coefficient of Agreement for Nominal Scales},
+  journal  = {Educational and Psychological Measurement},
+  year     = {1960},
+  volume   = {20},
+  number   = {1},
+  pages    = {37--46},
+  doi      = {10.1177/001316446002000104},
+  keywords = {współczynnik kappa},
+  note     = {DO SPRAWDZENIA (z pamięci)}
+}
+
+% --- Techniki z segmentacji obrazów medycznych (plan E9, E10) ---
+
+@article{isensee2021nnunet,
+  author   = {Isensee, Fabian and Jaeger, Paul F. and Kohl, Simon A. A. and Petersen, Jens and Maier-Hein, Klaus H.},
+  title    = {{nnU-Net}: a self-configuring method for deep learning-based biomedical image segmentation},
+  journal  = {Nature Methods},
+  year     = {2021},
+  volume   = {18},
+  pages    = {203--211},
+  doi      = {10.1038/s41592-020-01008-z},
+  keywords = {wymuszone wycinki z obiektem (foreground oversampling), okno przesuwne},
+  note     = {DO SPRAWDZENIA (z pamięci)}
+}
+
+@inproceedings{salehi2017tversky,
+  author    = {Salehi, Seyed Sadegh Mohseni and Erdogmus, Deniz and Gholipour, Ali},
+  title     = {Tversky Loss Function for Image Segmentation Using {3D} Fully Convolutional Deep Networks},
+  booktitle = {Machine Learning in Medical Imaging (MLMI)},
+  year      = {2017},
+  pages     = {379--387},
+  keywords  = {strata Tversky'ego, nierównowaga klas},
+  note      = {DO SPRAWDZENIA (z pamięci)}
+}
+
+@inproceedings{abraham2019focaltversky,
+  author    = {Abraham, Nabila and Khan, Naimul Mefraz},
+  title     = {A Novel Focal {Tversky} Loss Function With Improved Attention {U-Net} for Lesion Segmentation},
+  booktitle = {IEEE International Symposium on Biomedical Imaging (ISBI)},
+  year      = {2019},
+  pages     = {683--687},
+  keywords  = {strata Focal Tversky, małe zmiany},
+  note      = {DO SPRAWDZENIA (z pamięci)}
+}
+
+@article{yuan1996rrn,
+  author  = {Yuan, Ding and Elvidge, Christopher D.},
+  title   = {Comparison of relative radiometric normalization techniques},
+  journal = {ISPRS Journal of Photogrammetry and Remote Sensing},
+  year    = {1996},
+  volume  = {51},
+  number  = {3},
+  pages   = {117--126},
+  doi     = {10.1016/0924-2716(96)00018-4},
+  keywords = {normalizacja radiometryczna średnia-odchylenie; opcja dopasowania kolorów w demonstratorze; DO SPRAWDZENIA: autorzy potwierdzić na stronie wydawcy}
+}
+
+@article{fang2023changer,
+  author  = {Fang, Sheng and Li, Kaiyu and Li, Zhe},
+  title   = {Changer: Feature Interaction is What You Need for Change Detection},
+  journal = {IEEE Transactions on Geoscience and Remote Sensing},
+  year    = {2023},
+  volume  = {61},
+  note    = {arXiv:2209.08290},
+  keywords = {losowa zamiana kolejności obrazów T1/T2 w augmentacji (rozdz. 4.2 artykułu) - E11; DO SPRAWDZENIA: tom i strony w TGRS}
+}
+
+@misc{maxar_opendata,
+  key    = {Maxar},
+  author = {{Maxar Technologies}},
+  title  = {Maxar Open Data Program},
+  note   = {Zobrazowania satelitarne udostępniane na licencji CC BY-NC 4.0, \url{https://registry.opendata.aws/maxar-open-data/} [dostęp: 23.11.2026]}
+}

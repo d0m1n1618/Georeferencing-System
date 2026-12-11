@@ -1,0 +1,33 @@
+{
+  "model": {
+    "checkpoint": "models\\model_koncowy.pt",
+    "model": "siam_r34_conc",
+    "epoch": 113,
+    "val_f1@0.5": 0.916056683000934,
+    "threshold": 0.385,
+    "threshold_source": "próg dobrany na walidacji, zapisany w punkcie kontrolnym",
+    "device": "cuda"
+  },
+  "n_images": 348,
+  "tile": 1024,
+  "overlap": 128,
+  "seconds": 55.76333999633789,
+  "metrics": {
+    "precision": 0.7958886553851225,
+    "recall": 0.8420618195016053,
+    "f1": 0.8183244359944755,
+    "iou": 0.6925119389120664,
+    "oa": 0.9847664476811201,
+    "kappa": 0.8103809450906525,
+    "tp": 12519280,
+    "fp": 3210659,
+    "fn": 2348132,
+    "tn": 346826377
+  },
+  "difference_vs_evaluate": {
+    "precision": -4.734854832655344e-07,
+    "recall": 1.4797464414906258e-06,
+    "f1": 4.4847060332031674e-07,
+    "iou": 6.423434530944405e-07
+  }
+}

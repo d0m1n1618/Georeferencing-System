@@ -1,0 +1,113 @@
+{
+  "model": {
+    "checkpoint": "C:\\Users\\domin\\Desktop\\GEOREF\\models\\model_koncowy.pt",
+    "model": "siam_r34_conc",
+    "n_networks": 3,
+    "epoch": "165, 182, 210",
+    "val_f1@0.5": null,
+    "threshold": 0.345,
+    "threshold_source": "próg dobrany na walidacji",
+    "device": "cuda"
+  },
+  "n_images": 348,
+  "obrazy_w_grupach": {
+    "bez zmian": 14,
+    "poniżej 5 tys.": 91,
+    "od 5 do 50 tys.": 150,
+    "50 tys. i więcej": 93
+  },
+  "symulacja": "zmniejszenie obrazów 0,5 m filtrem Lanczosa (Pillow), dalej ścieżka systemu (analyze_pair), maska powiększona metodą najbliższego sąsiada do 1024 px",
+  "seconds": 231.36109066009521,
+  "wyniki": [
+    {
+      "gsd_m": 0.5,
+      "rozmiar_px": "1024x1024",
+      "precision": 0.8046283731122239,
+      "recall": 0.8731978369873654,
+      "f1": 0.8375119553515058,
+      "iou": 0.7204478009102858,
+      "f1 poniżej 5 tys.": 0.44808704490694995,
+      "recall poniżej 5 tys.": 0.6764040910003974,
+      "f1 od 5 do 50 tys.": 0.7265672141827874,
+      "recall od 5 do 50 tys.": 0.8154494794967887,
+      "f1 50 tys. i więcej": 0.8905080574260615,
+      "recall 50 tys. i więcej": 0.8928614368237872,
+      "fp_px bez zmian": 203796
+    },
+    {
+      "gsd_m": 0.6,
+      "rozmiar_px": "853x853",
+      "precision": 0.8177156108222181,
+      "recall": 0.8741259743121399,
+      "f1": 0.8449803590369285,
+      "iou": 0.7315722859330531,
+      "f1 poniżej 5 tys.": 0.4756670364360345,
+      "recall poniżej 5 tys.": 0.6652491484205713,
+      "f1 od 5 do 50 tys.": 0.7371875343933229,
+      "recall od 5 do 50 tys.": 0.8130608304799045,
+      "f1 50 tys. i więcej": 0.8927900479264715,
+      "recall 50 tys. i więcej": 0.8949348146078661,
+      "fp_px bez zmian": 141114
+    },
+    {
+      "gsd_m": 0.75,
+      "rozmiar_px": "683x683",
+      "precision": 0.8343868741457394,
+      "recall": 0.865180772551403,
+      "f1": 0.849504851169717,
+      "iou": 0.738381949748693,
+      "f1 poniżej 5 tys.": 0.4990932512463613,
+      "recall poniżej 5 tys.": 0.6375156532479688,
+      "f1 od 5 do 50 tys.": 0.7475119016198666,
+      "recall od 5 do 50 tys.": 0.7991590725584967,
+      "f1 50 tys. i więcej": 0.8917367253369534,
+      "recall 50 tys. i więcej": 0.8877159120603574,
+      "fp_px bez zmian": 91270
+    },
+    {
+      "gsd_m": 1.0,
+      "rozmiar_px": "512x512",
+      "precision": 0.8467360520805258,
+      "recall": 0.8240967560460422,
+      "f1": 0.8352630261422723,
+      "iou": 0.7171258789663009,
+      "f1 poniżej 5 tys.": 0.5159149002522698,
+      "recall poniżej 5 tys.": 0.5939216247750847,
+      "f1 od 5 do 50 tys.": 0.7540862593069936,
+      "recall od 5 do 50 tys.": 0.7669110297101434,
+      "f1 50 tys. i więcej": 0.8685752276198944,
+      "recall 50 tys. i więcej": 0.844286261828513,
+      "fp_px bez zmian": 69332
+    },
+    {
+      "gsd_m": 1.5,
+      "rozmiar_px": "341x341",
+      "precision": 0.8504446878862096,
+      "recall": 0.5704591357258412,
+      "f1": 0.6828666846724718,
+      "iou": 0.518449178018601,
+      "f1 poniżej 5 tys.": 0.44375088799431683,
+      "recall poniżej 5 tys.": 0.4004581646914013,
+      "f1 od 5 do 50 tys.": 0.6175952460390471,
+      "recall od 5 do 50 tys.": 0.5080853110896666,
+      "f1 50 tys. i więcej": 0.7069630062357917,
+      "recall 50 tys. i więcej": 0.5908327460775483,
+      "fp_px bez zmian": 40023
+    },
+    {
+      "gsd_m": 2.0,
+      "rozmiar_px": "256x256",
+      "precision": 0.8400817379399138,
+      "recall": 0.19942435172981013,
+      "f1": 0.3223314565515412,
+      "iou": 0.19213059564733018,
+      "f1 poniżej 5 tys.": 0.2628465880179886,
+      "recall poniżej 5 tys.": 0.1909717621817529,
+      "f1 od 5 do 50 tys.": 0.3099246004360858,
+      "recall od 5 do 50 tys.": 0.1938200672780387,
+      "f1 50 tys. i więcej": 0.32747274788868985,
+      "recall 50 tys. i więcej": 0.2011162551011331,
+      "fp_px bez zmian": 12464
+    }
+  ]
+}

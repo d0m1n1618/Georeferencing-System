@@ -1,0 +1,19 @@
+﻿parametr;wartosc
+height_px;3584
+width_px;3584
+change_px;58699
+change_fraction;0.004569774482847639
+n_objects;24
+largest_object_px;33102
+nodata_px;2
+gsd_m;0.30517578125
+change_area_m2;5466.770380735397
+largest_object_m2;3082.863986492157
+analysed_area_m2;1196288.876235485
+threshold;0.425
+min_area_m2;0.0
+scale_factor;0.6103515625
+seconds;1.0660314559936523
+georeferenced;True
+crs;EPSG:32722
+ostrzezenia;Sieć analizuje obrazy w rozdzielczości 0,5 m/piksel, na której ją uczono, dlatego oba obrazy przeskalowano z 0,305 m do 0,5 m (3584 × 3584 → 2188 × 2188 px). Mapę zmian zapisano z powrotem w rozdzielczości wejściowej (0,305 m).

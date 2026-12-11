@@ -1,0 +1,54 @@
+{
+  "generated": "2026-12-11 03:19",
+  "data_root": "LEVIR-CD+/LEVIR-CD+",
+  "mask_threshold": 127,
+  "label_sizes": [
+    "1024x1024"
+  ],
+  "label_modes": [
+    "L"
+  ],
+  "label_values_all": [
+    0,
+    156,
+    254,
+    255
+  ],
+  "n_size_mismatch": 0,
+  "n_problems": 0,
+  "splits": {
+    "train": {
+      "n_images": 637,
+      "n_empty": 65,
+      "pct_empty": 10.204081632653061,
+      "mean_change_frac": 0.04651092547262482,
+      "median_change_frac": 0.028550148010253906,
+      "max_change_frac": 0.2513151168823242,
+      "global_change_frac": 0.04651092547262482,
+      "n_objects": 31291,
+      "max_bbox_px": 552,
+      "n_bbox_over_256": 24,
+      "n_bbox_over_512": 1
+    },
+    "test": {
+      "n_images": 348,
+      "n_empty": 14,
+      "pct_empty": 4.022988505747127,
+      "mean_change_frac": 0.040743301654684136,
+      "median_change_frac": 0.014879226684570312,
+      "max_change_frac": 0.289459228515625,
+      "global_change_frac": 0.040743301654684136,
+      "n_objects": 11099,
+      "max_bbox_px": 895,
+      "n_bbox_over_256": 35,
+      "n_bbox_over_512": 9
+    }
+  },
+  "rgb_sizes": [
+    "1024x1024"
+  ],
+  "rgb_modes": [
+    "RGB"
+  ],
+  "neg_pos_ratio_train": 20.500324705182983
+}

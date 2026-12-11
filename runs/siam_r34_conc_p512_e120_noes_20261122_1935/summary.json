@@ -1,0 +1,10 @@
+{
+  "run": "siam_r34_conc_p512_e120_noes_20261122_1935",
+  "model": "siam_r34_conc",
+  "best_epoch": 87,
+  "best_val_f1@0.5": 0.915968963037878,
+  "best_val_iou@0.5": 0.8449656253429612,
+  "epochs_run": 120,
+  "total_time_min": 81.14276242256165,
+  "params_M": 25.145121
+}

@@ -1,0 +1,5 @@
+id,subset,official_split,path_A,path_B,path_label,change_frac,n_objects
+train_588,train,train,train/A/train_588.png,train/B/train_588.png,train/label/train_588.png,0.0233478546142578,23
+train_22,train,train,train/A/train_22.png,train/B/train_22.png,train/label/train_22.png,0.1425600051879882,187
+train_104,train,train,train/A/train_104.png,train/B/train_104.png,train/label/train_104.png,0.1501312255859375,34
+train_107,train,train,train/A/train_107.png,train/B/train_107.png,train/label/train_107.png,0.0813474655151367,57

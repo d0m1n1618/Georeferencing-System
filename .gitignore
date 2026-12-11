@@ -1,0 +1,39 @@
+# dane i artefakty (duże / licencjonowane - poza repozytorium)
+LEVIR-CD+/
+data/processed/
+data/demo_geotiff/
+data/maxar/
+data/geoportal/
+models/
+*.pth
+*.pt
+*.tif
+*.tiff
+
+# sprawozdanie z przedmiotu ZTSI, notatki robocze, dziennik eksperymentów i rejestr artefaktów - tylko lokalnie
+docs/*ZTSI*
+docs/podsumowanie_*.md
+docs/dziennik_eksperymentow.md
+docs/rejestr_artefaktow.md
+
+# środowisko
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.vscode/
+# runs/: wagi (*.pt) są ignorowane wyżej, a konfiguracje, historie i metryki trafiają do repozytorium
+
+# LaTeX
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.synctex.gz
+*.fls
+*.fdb_latexmk

@@ -1,0 +1,10 @@
+{
+  "run": "siam_r34_diff_s2_20261116_2005",
+  "model": "siam_r34_diff",
+  "best_epoch": 55,
+  "best_val_f1@0.5": 0.901510855013104,
+  "best_val_iou@0.5": 0.8206825339397034,
+  "epochs_run": 60,
+  "total_time_min": 14.34692569176356,
+  "params_M": 24.438561
+}
