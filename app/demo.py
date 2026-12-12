@@ -34,8 +34,8 @@ LICZEBNIK = {2: "dwóch", 3: "trzech", 4: "czterech", 5: "pięciu"}  # "zespół
 # Pomocnicze
 
 @st.cache_resource(show_spinner="Ładowanie modelu...")
-def get_predictor(path: str) -> P.Predictor:
-    return P.Predictor(path)
+def get_predictor(path: str, device: str | None) -> P.Predictor:
+    return P.Predictor(path, device)
 
 
 @st.cache_data
@@ -211,11 +211,14 @@ def fmt_area(m2: float) -> str:
 
 st.sidebar.title("Ustawienia")
 
+with st.sidebar.expander("Zaawansowane"):
+    device = st.selectbox("Urządzenie obliczeniowe", ["automatycznie", "cuda", "cpu"],
+                          help="Automatycznie: karta graficzna, jeśli jest dostępna, w przeciwnym razie procesor.")
 model_path = resolve(P.DEFAULT_MODEL)
 if not model_path.exists():
     st.error("Nie znaleziono modelu końcowego (models/model_koncowy.pt). Pobierz go z wydania v1.0 repozytorium projektu.")
     st.stop()
-predictor = get_predictor(str(model_path))
+predictor = get_predictor(str(model_path), None if device == "automatycznie" else device)
 n_net, ep = predictor.info["n_networks"], predictor.info["epoch"]
 opis = (f"zespół {LICZEBNIK.get(n_net, n_net)} sieci syjamskich ResNet-34 (epoki {ep}) uczonych" if n_net > 1
         else f"sieć syjamska ResNet-34 (epoka {ep}) uczona")
@@ -237,10 +240,14 @@ min_area = st.sidebar.slider("Minimalna powierzchnia obszaru [m²]", 0, 200, 0, 
                                   "małe obiekty gospodarcze). 0 - bez filtrowania, tak jak w ocenie modelu.")
 
 st.sidebar.subheader("Nakładka zmian")
-color_name = st.sidebar.selectbox("Kolor", list(P.OVERLAY_COLORS),
+color_name = st.sidebar.selectbox("Kolor", list(P.OVERLAY_COLORS) + ["własny"],
                                   help="Magenta i cyjan praktycznie nie występują w krajobrazie, więc najlepiej "
                                        "kontrastują z roślinnością, glebą i dachami.")
-color = P.OVERLAY_COLORS[color_name]
+if color_name == "własny":
+    hexc = st.sidebar.color_picker("Wybierz kolor", "#FF00FF")
+    color = tuple(int(hexc[i:i + 2], 16) for i in (1, 3, 5))
+else:
+    color = P.OVERLAY_COLORS[color_name]
 style = st.sidebar.radio("Sposób zaznaczenia", ["wypełnienie", "kontur"], horizontal=True,
                          help="Kontur pozostawia widoczny budynek pod zaznaczeniem.")
 alpha = st.sidebar.slider("Krycie wypełnienia", 0.2, 1.0, 1.0, 0.05, disabled=(style == "kontur"))
@@ -291,7 +298,7 @@ else:
     t2_path.write_bytes(up2.getvalue())
     pair_key = ("geotiff", up1.name, up1.size, up2.name, up2.size)
 
-run_key = pair_key
+run_key = (pair_key, device)
 if st.button("Analizuj", type="primary") or st.session_state.get("run_key") == run_key:
     if st.session_state.get("run_key") != run_key:
         try:

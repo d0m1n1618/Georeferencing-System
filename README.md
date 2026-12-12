@@ -67,7 +67,8 @@ skalowane do 0,5 m filtrem Lanczosa, jeśli rozdzielczość różni się o więc
 na siatkę T2 i dopiero tam jest progowana. Próg jest zapisany w pliku modelu. Wynik: maska i nakładka PNG,
 statystyki JSON, lista obszarów CSV (`--min-area` pomija małe obszary) oraz mapa zmian GeoTIFF z georeferencją T2.
 
-W aplikacji można zmienić próg, minimalną powierzchnię obszaru oraz kolor, krycie i sposób zaznaczenia zmian.
+W aplikacji można zmienić próg, minimalną powierzchnię obszaru oraz kolor (także własny), krycie i sposób
+zaznaczenia zmian, a w panelu "Zaawansowane" urządzenie obliczeniowe (karta graficzna albo procesor).
 Dla par ze zbioru testowego LEVIR-CD+ pokazywana jest też mapa błędów względem maski referencyjnej, a kolejność
 obrazów można odwrócić (wykrywanie zaniku zabudowy). Zakładka z mapą w terenie wymaga internetu
 (podkład OpenStreetMap).
