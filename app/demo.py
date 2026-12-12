@@ -345,8 +345,14 @@ run_key = (pair_key, str(ckpts[choice][1]), device)
 if st.button("Analizuj", type="primary") or st.session_state.get("run_key") == run_key:
     if st.session_state.get("run_key") != run_key:
         try:
+            pair = geo.load_pair(t1_path, t2_path, gsd)
+            # bez współrzędnych nie znamy rozdzielczości, a w interfejsie nie ma jak jej podać
+            if pair_key[0] == "geotiff" and not pair.is_geo:
+                raise geo.PairError("pliki nie zawierają układu współrzędnych. Interfejs analizuje tylko pary "
+                                    "GeoTIFF; obrazy bez georeferencji można przetworzyć poleceniem "
+                                    "python -m src.predict z parametrem --gsd.")
             with st.spinner("Wykrywanie zmian..."):
-                res = P.analyze_files(predictor, t1_path, t2_path, gsd, tile=TILE, overlap=OVERLAP)
+                res = P.analyze_pair(predictor, pair, tile=TILE, overlap=OVERLAP)
         except geo.PairError as e:
             st.error(f"Nie można przeanalizować tej pary: {e}")
             st.stop()

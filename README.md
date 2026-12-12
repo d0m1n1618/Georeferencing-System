@@ -59,10 +59,11 @@ python -m src.predict --split test --out outputs\predict\test_check   # cały zb
 ```
 
 Dane wejściowe: para zobrazowań GeoTIFF tego samego obszaru w tym samym metrycznym układzie współrzędnych
-(np. UTM, PUWG 1992) albo para obrazów PNG/JPG/TIFF bez georeferencji o tym samym rozmiarze. Dla GeoTIFF
-analizowana jest część wspólna zasięgów, a rozdzielczość odczytywana z pliku. Dla obrazów bez georeferencji
-rozdzielczość podaje się przez `--gsd`; bez tego obrazy są przetwarzane w oryginalnej skali, z ostrzeżeniem
-i bez powierzchni w m2.
+(np. UTM, PUWG 1992). Analizowana jest część wspólna zasięgów, a rozdzielczość odczytywana z pliku.
+Interfejs przyjmuje tylko GeoTIFF albo parę ze zbioru testowego LEVIR-CD+; plik TIFF bez układu współrzędnych
+odrzuca. `src.predict` z wiersza poleceń przyjmuje też parę PNG/JPG/TIFF bez georeferencji o tym samym
+rozmiarze. Rozdzielczość podaje się wtedy przez `--gsd`; bez tego obrazy są przetwarzane w oryginalnej skali,
+z ostrzeżeniem i bez powierzchni w m2.
 
 Przetwarzanie: T1 jest przepróbkowywany na siatkę T2 (Rasterio `reproject`, interpolacja dwuliniowa), oba obrazy
 skalowane do 0,5 m filtrem Lanczosa, jeśli rozdzielczość różni się o więcej niż 10%. Mapa prawdopodobieństwa wraca
