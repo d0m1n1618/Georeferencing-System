@@ -1,33 +1,34 @@
 {
   "model": {
-    "checkpoint": "runs\\siam_r34_conc_p512_e120_noes_20261122_1935\\best.pt",
+    "checkpoint": "models\\model_koncowy.pt",
     "model": "siam_r34_conc",
-    "epoch": 87,
-    "val_f1@0.5": 0.915968963037878,
-    "threshold": 0.425,
-    "threshold_source": "próg dobrany na walidacji (eval_test/metrics.json)",
+    "n_networks": 3,
+    "epoch": "165, 182, 210",
+    "val_f1@0.5": null,
+    "threshold": 0.345,
+    "threshold_source": "próg dobrany na walidacji",
     "device": "cuda"
   },
   "n_images": 348,
   "tile": 1024,
   "overlap": 128,
-  "seconds": 34.91723346710205,
+  "seconds": 40.63169980049133,
   "metrics": {
-    "precision": 0.8190828146028301,
-    "recall": 0.8495095178636336,
-    "f1": 0.8340187514767009,
-    "iou": 0.7152934513595097,
-    "oa": 0.9862235387166342,
-    "kappa": 0.826834774992727,
-    "tp": 12630008,
-    "fp": 2789688,
-    "fn": 2237404,
-    "tn": 347247348
+    "precision": 0.8046283731122239,
+    "recall": 0.8731978369873654,
+    "f1": 0.8375119553515058,
+    "iou": 0.7204478009102858,
+    "oa": 0.9861952271954767,
+    "kappa": 0.8303159251608174,
+    "tp": 12982192,
+    "fp": 3152203,
+    "fn": 1885220,
+    "tn": 346884833
   },
   "difference_vs_evaluate": {
-    "precision": 1.157531013595836e-06,
-    "recall": -6.726120187483531e-07,
-    "f1": 2.7591370455049e-07,
-    "iou": 4.059009174328665e-07
+    "precision": 1.5644615913856796e-06,
+    "recall": 1.2107016339468757e-06,
+    "f1": 1.404356686607322e-06,
+    "iou": 2.0784037010335155e-06
   }
 }

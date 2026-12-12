@@ -46,7 +46,7 @@ def main() -> None:
 
     predictor = P.Predictor(resolve(args.checkpoint))
     thr_mask = load_config(resolve("configs/data.yaml"))["data"]["mask_threshold"]
-    pairs = P.list_pairs("test", None)[: args.limit]
+    pairs = P.test_pairs()[: args.limit]
     keys = ("tp", "fp", "fn", "tn")
     tot = {g: {k: 0 for k in keys} for g in args.gsd}
     grp = {g: {name: {k: 0 for k in keys} for name, _, _ in GROUPS} for g in args.gsd}

@@ -1,7 +1,7 @@
 """Wczytanie pary obrazów, kontrola zgodności i skalowanie do 0,5 m/piksel.
 
 Dwa GeoTIFF-y muszą mieć ten sam układ metryczny; bierzemy część wspólną, a T1 przepróbkowujemy
-na siatkę T2. Obrazy bez georeferencji muszą mieć ten sam rozmiar, rozdzielczość podaje użytkownik.
+na siatkę T2. Jedyne pary bez georeferencji to pary PNG ze zbioru LEVIR-CD+ (0,5 m/piksel).
 """
 from __future__ import annotations
 
@@ -51,9 +51,8 @@ class Pair:
     b: np.ndarray                      # T2
     crs: object | None = None          # georeferencja wyniku (siatka T2 po przycięciu)
     transform: object | None = None
-    gsd: float | None = None
+    gsd: float = MODEL_GSD             # m/piksel
     warnings: list[str] = field(default_factory=list)
-    info: dict = field(default_factory=dict)
     valid: np.ndarray | None = None    # True tam, gdzie oba obrazy mają dane
 
     @property
@@ -144,39 +143,31 @@ def _nodata_mask(src, raw: np.ndarray) -> np.ndarray | None:
 
 
 def read_image(path: str | Path) -> Raster:
+    """GeoTIFF z układem współrzędnych albo PNG ze zbioru LEVIR-CD+."""
+    import rasterio
+
     path = Path(path)
     if not path.exists():
         raise PairError(f"Nie znaleziono pliku: {path}")
-    if path.suffix.lower() in GEO_SUFFIXES:
-        try:
-            import rasterio
-        except ImportError as e:
-            raise PairError("Do odczytu plików GeoTIFF potrzebna jest biblioteka rasterio "
-                            "(pip install rasterio).") from e
-        with rasterio.open(path) as src:
-            if src.width * src.height > MAX_PIXELS:
-                raise PairError(f"Raster {path.name} ma {src.width}x{src.height} pikseli - za duży "
-                                f"(limit {MAX_PIXELS / 1e6:.0f} Mpx). Wytnij mniejszy fragment.")
-            n = min(src.count, 3)
-            raw = np.moveaxis(src.read(list(range(1, n + 1))), 0, -1)
-            valid = _nodata_mask(src, raw)
-            crs, transform = src.crs, src.transform
-        img, notes = _to_uint8_rgb(raw)
-        if crs is None:
-            notes.append("Plik TIFF nie zawiera układu współrzędnych - traktowany jak obraz bez georeferencji.")
-            return Raster(img, str(path), notes=notes, valid=valid)
-        gsd, gnotes = _gsd_from_geo(crs, transform)
-        return Raster(img, str(path), crs, transform, gsd, notes + gnotes, valid)
-    try:
+    if path.suffix.lower() == ".png":
         with Image.open(path) as im:
-            if im.width * im.height > MAX_PIXELS:
-                raise PairError(f"Obraz {path.name} jest za duży ({im.width}x{im.height}).")
-            img, notes = _to_uint8_rgb(np.array(im.convert("RGB")))
-    except PairError:
-        raise
-    except Exception as e:
-        raise PairError(f"Nie udało się odczytać obrazu {path.name}: {e}") from e
-    return Raster(img, str(path), notes=notes)
+            return Raster(np.array(im.convert("RGB")), str(path))
+    if path.suffix.lower() not in GEO_SUFFIXES:
+        raise PairError(f"Nieobsługiwany format pliku {path.name}. System przyjmuje pliki GeoTIFF.")
+    with rasterio.open(path) as src:
+        if src.crs is None:
+            raise PairError(f"Plik {path.name} nie zawiera układu współrzędnych. System przyjmuje tylko "
+                            "pliki GeoTIFF z georeferencją.")
+        if src.width * src.height > MAX_PIXELS:
+            raise PairError(f"Raster {path.name} ma {src.width}x{src.height} pikseli - za duży "
+                            f"(limit {MAX_PIXELS / 1e6:.0f} Mpx). Wytnij mniejszy fragment.")
+        n = min(src.count, 3)
+        raw = np.moveaxis(src.read(list(range(1, n + 1))), 0, -1)
+        valid = _nodata_mask(src, raw)
+        crs, transform = src.crs, src.transform
+    img, notes = _to_uint8_rgb(raw)
+    gsd, gnotes = _gsd_from_geo(crs, transform)
+    return Raster(img, str(path), crs, transform, gsd, notes + gnotes, valid)
 
 
 # Zgodność pary
@@ -234,66 +225,47 @@ def _align_geo(r1: Raster, r2: Raster) -> Pair:
         warnings.append(f"Analizowana jest część wspólna obrazów: {pl(100 * frac2, '.1f')}% powierzchni obrazu T2.")
     same_grid = r1.shape == r2.shape and np.allclose(tuple(r1.transform)[:6], tuple(r2.transform)[:6])
     if not same_grid and abs(abs(r1.transform.a) - px) / px > 0.01:
-        # rozdzielczość w metrach, jeśli ją znamy; inaczej w jednostkach układu
-        unit = "m/piksel" if r1.gsd and r2.gsd else "jedn. układu/piksel"
-        g1, g2 = (r1.gsd, r2.gsd) if r1.gsd and r2.gsd else (abs(r1.transform.a), px)
-        warnings.append(f"Obraz T1 ({pl(g1, '.3g')} {unit}) nałożono na siatkę pikseli obrazu T2 ({pl(g2, '.3g')} {unit}), "
-                        "żeby piksele obu obrazów wskazywały te same miejsca w terenie.")
-    return Pair(a, b, r2.crs, dst_tf, r2.gsd, warnings,
-                {"overlap_fraction_t2": frac2, "grid": "T2", "window_rc": (row0, col0, h, w)},
-                _combine_valid(valid_a.astype(bool), valid_b))
+        warnings.append(f"Obraz T1 ({pl(r1.gsd, '.3g')} m/piksel) nałożono na siatkę pikseli obrazu T2 "
+                        f"({pl(r2.gsd, '.3g')} m/piksel), żeby piksele obu obrazów wskazywały te same miejsca w terenie.")
+    return Pair(a, b, r2.crs, dst_tf, r2.gsd, warnings, _combine_valid(valid_a.astype(bool), valid_b))
 
 
-def coarse_warning(gsd: float | None, subject: str = "obrazów") -> list[str]:
-    if gsd is None or gsd <= COARSE_GSD:
+def coarse_warning(gsd: float, subject: str = "obrazów") -> list[str]:
+    if gsd <= COARSE_GSD:
         return []
     return [f"Rozdzielczość {subject} ({pl(gsd, '.2f')} m/piksel) jest wyraźnie gorsza niż danych uczących "
             f"({pl(MODEL_GSD)} m/piksel). Przeskalowanie nie doda szczegółów - małe budynki mogą zostać pominięte, "
             "a wynik należy traktować jako orientacyjny."]
 
 
-def align_pair(r1: Raster, r2: Raster, gsd: float | None = None) -> Pair:
-    warnings = list(r1.notes) + list(r2.notes)
-    if r1.is_geo and r2.is_geo:
-        pair = _align_geo(r1, r2)
-        if pair.gsd is None:
-            raise PairError("Rozdzielczości w metrach nie da się wyznaczyć, bo układ współrzędnych jest "
-                            "geograficzny (stopnie). Przelicz oba pliki do układu metrycznego, np. UTM "
-                            "lub PUWG 1992 (EPSG:2180).")
-        # przy różnych rozdzielczościach o ostrzeżeniu decyduje gorszy obraz, nie tylko siatka T2
-        g1, g2 = r1.gsd or pair.gsd, pair.gsd
-        subject = "obrazów" if abs(g1 - g2) <= 0.01 * g2 else ("obrazu T1" if g1 > g2 else "obrazu T2")
-        pair.warnings = warnings + pair.warnings + coarse_warning(max(g1, g2), subject)
-        return pair
+def align_pair(r1: Raster, r2: Raster) -> Pair:
     if r1.is_geo != r2.is_geo:
-        raise PairError("Tylko jeden z obrazów ma georeferencję. Wczytaj dwa pliki GeoTIFF albo dwa obrazy "
-                        "bez georeferencji o znanej rozdzielczości.")
-    if r1.shape != r2.shape:
-        (h1, w1), (h2, w2) = r1.shape, r2.shape
-        raise PairError(f"Obrazy bez georeferencji muszą mieć ten sam rozmiar (są {w1}x{h1} i {w2}x{h2}), "
-                        "bo bez współrzędnych nie da się ustalić ich wzajemnego położenia.")
-    valid = _combine_valid(r1.valid, r2.valid)
-    if gsd is None:
-        warnings.append("Rozdzielczość terenowa nieznana: obrazy przetworzono w oryginalnej skali (model uczono "
-                        "na 0,5 m/piksel, więc wynik może być mniej dokładny), a powierzchni zmian nie podano. "
-                        "Podaj rozdzielczość (--gsd), jeśli jest znana, np. z podziałki mapy.")
-        return Pair(r1.image, r2.image, None, None, None, warnings, {"grid": "T2"}, valid)
-    if gsd <= 0:
-        raise PairError("Rozdzielczość terenowa musi być dodatnia.")
-    warnings += coarse_warning(float(gsd))
-    return Pair(r1.image, r2.image, None, None, float(gsd), warnings, {"grid": "T2"}, valid)
+        raise PairError("Para musi składać się z dwóch plików GeoTIFF albo z dwóch obrazów PNG ze zbioru LEVIR-CD+.")
+    if not r1.is_geo:
+        # para LEVIR-CD+: bez współrzędnych, więc obrazy muszą się pokrywać piksel w piksel
+        if r1.shape != r2.shape:
+            (h1, w1), (h2, w2) = r1.shape, r2.shape
+            raise PairError(f"Obrazy pary LEVIR-CD+ muszą mieć ten sam rozmiar (są {w1}x{h1} i {w2}x{h2}).")
+        return Pair(r1.image, r2.image, gsd=MODEL_GSD)
+    if r1.gsd is None or r2.gsd is None:
+        raise PairError("Rozdzielczości w metrach nie da się wyznaczyć, bo układ współrzędnych jest "
+                        "geograficzny (stopnie). Przelicz oba pliki do układu metrycznego, np. UTM "
+                        "lub PUWG 1992 (EPSG:2180).")
+    pair = _align_geo(r1, r2)
+    # przy różnych rozdzielczościach o ostrzeżeniu decyduje gorszy obraz, nie tylko siatka T2
+    g1, g2 = r1.gsd, pair.gsd
+    subject = "obrazów" if abs(g1 - g2) <= 0.01 * g2 else ("obrazu T1" if g1 > g2 else "obrazu T2")
+    pair.warnings = r1.notes + r2.notes + pair.warnings + coarse_warning(max(g1, g2), subject)
+    return pair
 
 
-def load_pair(path_t1, path_t2, gsd: float | None = None) -> Pair:
-    """gsd [m/piksel] dotyczy tylko obrazów bez georeferencji."""
-    return align_pair(read_image(path_t1), read_image(path_t2), gsd)
+def load_pair(path_t1, path_t2) -> Pair:
+    return align_pair(read_image(path_t1), read_image(path_t2))
 
 
 # Skala
 
-def scale_factor(gsd: float | None, target: float = MODEL_GSD) -> float:
-    if gsd is None:
-        return 1.0
+def scale_factor(gsd: float, target: float = MODEL_GSD) -> float:
     f = gsd / target
     return 1.0 if abs(f - 1.0) <= GSD_TOLERANCE else f
 

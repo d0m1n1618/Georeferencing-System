@@ -24,16 +24,3 @@ __pycache__/
 .ipynb_checkpoints/
 .vscode/
 # runs/: wagi (*.pt) są ignorowane wyżej, a konfiguracje, historie i metryki trafiają do repozytorium
-
-# LaTeX
-*.aux
-*.bbl
-*.blg
-*.log
-*.out
-*.toc
-*.lof
-*.lot
-*.synctex.gz
-*.fls
-*.fdb_latexmk

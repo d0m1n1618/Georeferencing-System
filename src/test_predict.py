@@ -2,7 +2,7 @@
 
     python -m src.test_predict
 
-Okno przesuwne, skalowanie, statystyki i pary PNG sprawdzamy zawsze. Test z siecią (losowe wagi, zapis
+Okno przesuwne, skalowanie, statystyki i pary PNG (LEVIR-CD+) sprawdzamy zawsze. Test z siecią (losowe wagi, zapis
 i odczyt punktu kontrolnego) wymaga PyTorch, a testy GeoTIFF - rasterio; bez nich są pomijane.
 Na koniec lista PASS/FAIL/SKIP; kod wyjścia 1, jeśli coś nie przeszło.
 """
@@ -70,12 +70,11 @@ def _():
     s = P.change_stats(m, 0.5)
     assert s["n_objects"] == 2 and s["change_px"] == 105
     assert abs(s["change_area_m2"] - 105 * 0.25) < 1e-9 and s["largest_object_m2"] == 25.0
-    assert P.change_stats(m, None)["change_area_m2"] is None
 
 
 @check("skalowanie do 0,5 m i powrót do rozmiaru wejściowego")
 def _():
-    assert geo.scale_factor(None) == 1.0 and geo.scale_factor(0.52) == 1.0
+    assert geo.scale_factor(0.5) == 1.0 and geo.scale_factor(0.52) == 1.0
     assert abs(geo.scale_factor(0.25) - 0.5) < 1e-9 and abs(geo.scale_factor(1.0) - 2.0) < 1e-9
     img = rng.integers(0, 256, (400, 600, 3), dtype=np.uint8)
     small = geo.rescale(img, 0.5)
@@ -84,29 +83,22 @@ def _():
     assert prob.shape == (400, 600) and np.allclose(prob, 0.7, atol=1e-4)
 
 
-@check("pary bez georeferencji: ten sam rozmiar, skala znana lub nieznana, odrzucenie niezgodnych")
+@check("pary LEVIR-CD+ (PNG): ten sam rozmiar, 0,5 m/piksel, odrzucenie niezgodnych i innych formatów")
 def _():
     with tempfile.TemporaryDirectory() as d:
         d = Path(d)
         Image.fromarray(rng.integers(0, 256, (256, 256, 3), dtype=np.uint8)).save(d / "a.png")
         Image.fromarray(rng.integers(0, 256, (256, 256, 3), dtype=np.uint8)).save(d / "b.png")
         Image.fromarray(rng.integers(0, 256, (512, 512, 3), dtype=np.uint8)).save(d / "c.png")
-        Image.fromarray(rng.integers(0, 256, (256, 256), dtype=np.uint8)).save(d / "g.png")
-        p = geo.load_pair(d / "a.png", d / "b.png", gsd=0.5)
-        assert p.a.shape == p.b.shape == (256, 256, 3) and not p.is_geo and p.gsd == 0.5
-        assert p.valid is None                                         # PNG: bez maski braków danych
-        assert not any("wyraźnie gorsza" in w for w in p.warnings)
-        p = geo.load_pair(d / "a.png", d / "b.png", gsd=1.0)           # grubsza niż dane uczące -> ostrzeżenie
-        assert any("wyraźnie gorsza" in w for w in p.warnings)
-        assert geo.coarse_warning(0.75) == [] and geo.coarse_warning(0.8) and geo.coarse_warning(None) == []
-        p = geo.load_pair(d / "g.png", d / "b.png", gsd=0.5)          # obraz jednokanałowy -> RGB
-        assert p.a.shape == (256, 256, 3)
-        p = geo.load_pair(d / "a.png", d / "b.png")                   # nieznana skala: bez m2, z ostrzeżeniem
-        assert p.gsd is None and any("nieznana" in w for w in p.warnings)
-        for args, why in [((d / "c.png", d / "b.png", 0.5), "różne rozmiary"),
-                          ((d / "brak.png", d / "b.png", 0.5), "brak pliku")]:
+        Image.fromarray(rng.integers(0, 256, (256, 256, 3), dtype=np.uint8)).save(d / "a.jpg")
+        p = geo.load_pair(d / "a.png", d / "b.png")
+        assert p.a.shape == p.b.shape == (256, 256, 3) and not p.is_geo and p.gsd == geo.MODEL_GSD
+        assert p.valid is None and p.warnings == []                    # PNG: bez maski braków danych
+        assert geo.coarse_warning(0.75) == [] and geo.coarse_warning(0.8)
+        for t1, t2, why in [("c.png", "b.png", "różne rozmiary"), ("brak.png", "b.png", "brak pliku"),
+                            ("a.jpg", "b.png", "nieobsługiwany format")]:
             try:
-                geo.load_pair(*args)
+                geo.load_pair(d / t1, d / t2)
                 raise AssertionError(f"brak błędu: {why}")
             except geo.PairError:
                 pass
@@ -158,11 +150,6 @@ def _():
         assert 0 <= whole.min() and whole.max() <= 1
         diff = float(np.abs(whole - tiled).mean())
         print(f"    średnia różnica: cały obraz vs kafle 256 z zakładką 64 = {diff:.4f} (losowe wagi)")
-        from .radiometry import match_mean_std
-        x, ref = torch.randn(2, 3, 64, 64) * 3 + 1, torch.randn(2, 3, 64, 64) * 0.5 - 2
-        y = match_mean_std(x, ref)
-        assert torch.allclose(y.mean((2, 3)), ref.mean((2, 3)), atol=1e-4)
-        assert torch.allclose(y.std((2, 3)), ref.std((2, 3)), atol=1e-3)
         pair = geo.Pair(a, b, gsd=0.25)
         res = P.analyze_pair(pr, pair, tile=256, overlap=64)
         assert res.prob.shape == (300, 420) and res.scale == 0.5
@@ -182,8 +169,6 @@ def _():
         assert ens.info["n_networks"] == 2 and ens.info["epoch"] == "1, 2" and ens.threshold == 0.4
         mean = (whole + P.Predictor(ck_other, device="cpu").predict_proba(a, b, tile=1024)) / 2
         assert np.abs(ens.predict_proba(a, b, tile=1024) - mean).max() < 1e-5
-        res0 = P.analyze_pair(pr, geo.Pair(a, b, gsd=None), tile=256, overlap=64)   # nieznana skala
-        assert res0.scale == 1.0 and res0.stats()["change_area_m2"] is None
 
 
 @check("GeoTIFF: część wspólna, przepróbkowanie, przepisanie georeferencji, odrzucenie złych par")
@@ -231,10 +216,14 @@ def _():
             assert tuple(src.colormap(1)[1])[:3] == (255, 0, 255)            # paleta: zmiana widoczna w przeglądarce
         write(d / "wgs2.tif", 18.002, 53.098, 100, 100, 0.0001, crs="EPSG:4326")
         Image.fromarray(rng.integers(0, 256, (400, 400, 3), dtype=np.uint8)).save(d / "plain.png")
-        # rozłączne zasięgi, różne układy, układ geograficzny (brak metrów), para GeoTIFF + PNG
-        for t1, t2 in [("far.tif", "t2.tif"), ("wgs.tif", "t2.tif"), ("wgs.tif", "wgs2.tif"), ("plain.png", "t2.tif")]:
+        with rasterio.open(d / "nocrs.tif", "w", driver="GTiff", height=100, width=100, count=3,
+                           dtype="uint8") as dst:                             # TIFF bez układu współrzędnych
+            dst.write(rng.integers(0, 256, (3, 100, 100), dtype=np.uint8))
+        # rozłączne zasięgi, różne układy, układ geograficzny (brak metrów), para GeoTIFF + PNG, TIFF bez układu
+        for t1, t2 in [("far.tif", "t2.tif"), ("wgs.tif", "t2.tif"), ("wgs.tif", "wgs2.tif"), ("plain.png", "t2.tif"),
+                       ("nocrs.tif", "t2.tif")]:
             try:
-                geo.load_pair(d / t1, d / t2, gsd=0.25)
+                geo.load_pair(d / t1, d / t2)
                 raise AssertionError(f"brak błędu dla {t1} + {t2}")
             except geo.PairError:
                 pass

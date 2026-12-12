@@ -33,38 +33,9 @@ LICZEBNIK = {2: "dwóch", 3: "trzech", 4: "czterech", 5: "pięciu"}  # "zespół
 
 # Pomocnicze
 
-def final_models() -> list[tuple[str, Path, None]]:
-    return [("Model końcowy" if f.stem == "model_koncowy" else f.stem, f, None)
-            for f in sorted(resolve("models").glob("*.pt"))]
-
-
-def list_checkpoints() -> list[tuple[str, Path, float | None]]:
-    """runs/*/best.pt do porównań; najpierw modele uczone z zamianą T1/T2, potem reszta."""
-    import yaml
-
-    out = []
-    for ck in resolve("runs").glob("*/best.pt"):
-        if "overfit" in ck.parent.name:
-            continue
-        f1, swap = None, 0.0
-        s = ck.parent / "summary.json"
-        if s.exists():
-            f1 = json.loads(s.read_text(encoding="utf-8")).get("best_val_f1@0.5")
-        c = ck.parent / "config.yaml"
-        if c.exists():
-            cfg = yaml.safe_load(c.read_text(encoding="utf-8")) or {}
-            swap = ((cfg.get("data") or {}).get("augment") or {}).get("swap_ab") or 0.0
-        label = ck.parent.name + (f"  (F1 val {100 * f1:.2f}%)" if f1 is not None else "  (w trakcie uczenia?)")
-        if swap:
-            label = "[pojawienie i zanik] " + label
-        out.append((label, ck, f1, swap > 0))
-    out.sort(key=lambda r: (not r[3], -(r[2] or 0)))
-    return [r[:3] for r in out]
-
-
 @st.cache_resource(show_spinner="Ładowanie modelu...")
-def get_predictor(path: str, device: str | None) -> P.Predictor:
-    return P.Predictor(path, device)
+def get_predictor(path: str) -> P.Predictor:
+    return P.Predictor(path)
 
 
 @st.cache_data
@@ -177,8 +148,8 @@ def change_map(res: P.Result, mask: np.ndarray, objs: list[dict], color, show_t2
     layers.append(pdk.Layer("BitmapLayer", image=data_url(Image.fromarray(rgba).resize(size, Image.NEAREST), "PNG"),
                             bounds=bounds))
     points = [{"lon": o["lon"], "lat": o["lat"], "nr": o["nr"],
-               "pow": f"{pl(o['m2'], '.0f')} m²" if o.get("m2") else "-",
-               "r": max(3.0, float(np.sqrt((o.get("m2") or 30) / np.pi)))}  # koło o tej samej powierzchni
+               "pow": f"{pl(o['m2'], '.0f')} m²",
+               "r": max(3.0, float(np.sqrt(o["m2"] / np.pi)))}  # koło o tej samej powierzchni
               for o in objs if "lon" in o]
     if points:
         layers.append(pdk.Layer("ScatterplotLayer", data=points, get_position="[lon, lat]", get_radius="r",
@@ -186,14 +157,14 @@ def change_map(res: P.Result, mask: np.ndarray, objs: list[dict], color, show_t2
                                 line_width_min_pixels=1, pickable=True))
     lat0 = float(np.mean(lats))
     # zoom tak, żeby dłuższy bok zajął ~380 px z 500; kafle podkładu mają 512 px -> 78271,5 m/px na zoomie 0
-    extent_m = max(w, h) * (res.pair.gsd or abs(tf.a))
+    extent_m = max(w, h) * res.pair.gsd
     zoom = float(np.clip(np.log2(78271.517 * np.cos(np.radians(lat0)) * 380 / max(extent_m, 1.0)), 3, 19))
     return pdk.Deck(layers=layers, map_provider="carto", map_style="road",
                     initial_view_state=pdk.ViewState(latitude=lat0, longitude=float(np.mean(lons)), zoom=zoom),
                     tooltip={"text": "Obszar zmian nr {nr}\n{pow}"})
 
 
-def tech_table(predictor, res, stats, tile: int, overlap: int):
+def tech_table(predictor, res, stats):
     import pandas as pd
     info = predictor.info
     tm = predictor.ref_test_metrics  # src.export_model zapisuje je w models/model_koncowy.pt
@@ -209,31 +180,29 @@ def tech_table(predictor, res, stats, tile: int, overlap: int):
          f"{pl(predictor.threshold, '.3f')} ({predictor.threshold_source}) / {pl(res.threshold, '.3f')}"),
         ("Urządzenie", info.get("device")),
         ("Rozmiar analizowanego obszaru", f"{stats['width_px']} × {stats['height_px']} px"),
-        ("Rozdzielczość wejściowa", f"{pl(g, '.3f')} m/piksel" if g else "nieznana"),
+        ("Rozdzielczość wejściowa", f"{pl(g, '.3f')} m/piksel"),
         ("Współczynnik skalowania do 0,5 m", pl(res.scale, ".3f") + (" (bez skalowania)" if res.scale == 1.0 else "")),
-        ("Układ współrzędnych", stats.get("crs") or "brak (obraz bez georeferencji)"),
+        ("Układ współrzędnych", stats.get("crs") or "brak (para LEVIR-CD+ bez georeferencji)"),
         ("Powierzchnia analizowanego obszaru", fmt_area(stats.get("analysed_area_m2"))),
-        ("Obszar bez danych w jednym z obrazów (pominięty)", nodata_text(stats, g)),
-        ("Największy obszar zmian", fmt_area(stats.get("largest_object_m2")) if g else f"{stats['largest_object_px']} px"),
+        ("Obszar bez danych w jednym z obrazów (pominięty)", nodata_text(stats)),
+        ("Największy obszar zmian", fmt_area(stats["largest_object_m2"])),
         ("Minimalna powierzchnia obszaru", f"{res.min_area_m2:.0f} m²" if res.min_area_m2 else "bez filtrowania"),
-        ("Kafel / zakładka okna przesuwnego", f"{tile} / {overlap} px"),
+        ("Kafel / zakładka okna przesuwnego", f"{P.TILE} / {P.OVERLAP} px"),
         ("Czas sieci", f"{pl(stats['seconds'], '.2f')} s"),
     ]
     return pd.DataFrame(rows, columns=["Parametr", "Wartość"]).astype(str)
 
 
-def nodata_text(stats: dict, gsd: float | None) -> str:
-    px =stats.get("nodata_px") or 0
+def nodata_text(stats: dict) -> str:
+    px = stats["nodata_px"]
     if not px:
         return "brak"
     share = 100 * px / (stats["width_px"] * stats["height_px"])
     share_txt = f"{pl(share, '.1f')}%" if share >= 0.1 else "poniżej 0,1%"
-    return f"{fmt_area(px * gsd * gsd) if gsd else f'{px} px'} ({share_txt} obszaru)"
+    return f"{fmt_area(px * stats['gsd_m'] ** 2)} ({share_txt} obszaru)"
 
 
-def fmt_area(m2: float | None) -> str:
-    if m2 is None:
-        return "nieznana (brak rozdzielczości)"
+def fmt_area(m2: float) -> str:
     # od 1000 m² w hektarach, inaczej nie mieści się w st.metric
     return f"{pl(m2 / 10_000, '.2f')} ha" if m2 >= 1_000 else f"{m2:,.0f} m²".replace(",", " ")
 
@@ -242,31 +211,19 @@ def fmt_area(m2: float | None) -> str:
 
 st.sidebar.title("Ustawienia")
 
-with st.sidebar.expander("Zaawansowane"):
-    show_exp = st.checkbox("Porównanie z modelami z eksperymentów", value=False,
-                           help="Udostępnia modele z eksperymentów (np. model bez silnej augmentacji), "
-                                "aby porównać je z modelem końcowym na tej samej parze.")
-    device = st.selectbox("Urządzenie obliczeniowe", ["automatycznie", "cuda", "cpu"])
-ckpts = final_models() + (list_checkpoints() if show_exp else [])
-if not ckpts:
-    st.error("Nie znaleziono modelu końcowego. Pobierz go z wydania v1.0 repozytorium projektu.")
+model_path = resolve(P.DEFAULT_MODEL)
+if not model_path.exists():
+    st.error("Nie znaleziono modelu końcowego (models/model_koncowy.pt). Pobierz go z wydania v1.0 repozytorium projektu.")
     st.stop()
-if len(ckpts) > 1:
-    choice = st.sidebar.selectbox("Model", range(len(ckpts)), format_func=lambda i: ckpts[i][0])
-else:
-    choice = 0
-predictor = get_predictor(str(ckpts[choice][1]), None if device == "automatycznie" else device)
-if choice == 0 and ckpts[choice][1].parent.name == "models":
-    n_net, ep = predictor.info["n_networks"], predictor.info["epoch"]
-    opis = (f"zespół {LICZEBNIK.get(n_net, n_net)} sieci syjamskich ResNet-34 (epoki {ep}) uczonych" if n_net > 1
-            else f"sieć syjamska ResNet-34 (epoka {ep}) uczona")
-    st.sidebar.caption(f"{ckpts[choice][0]}: {opis} z zamianą T1/T2 i silną augmentacją radiometryczną.")
-else:
-    st.sidebar.caption(f"Model: {ckpts[choice][0]}.")
+predictor = get_predictor(str(model_path))
+n_net, ep = predictor.info["n_networks"], predictor.info["epoch"]
+opis = (f"zespół {LICZEBNIK.get(n_net, n_net)} sieci syjamskich ResNet-34 (epoki {ep}) uczonych" if n_net > 1
+        else f"sieć syjamska ResNet-34 (epoka {ep}) uczona")
+st.sidebar.caption(f"Model końcowy: {opis} z zamianą T1/T2 i silną augmentacją radiometryczną.")
 
 st.sidebar.subheader("Wykrywanie")
 thr_default = float(round(predictor.threshold, 3))
-thr_key = f"thr_{ckpts[choice][1]}"
+thr_key = "threshold"
 if thr_key not in st.session_state:
     st.session_state[thr_key] = thr_default
 threshold = st.sidebar.slider("Próg decyzyjny", 0.05, 0.95, step=0.005, format="%.3f", key=thr_key,
@@ -277,22 +234,16 @@ st.sidebar.caption(f"Domyślnie {pl(thr_default, '.3f')} - dobrany na zbiorze wa
 st.sidebar.button("Przywróć próg domyślny", on_click=lambda: st.session_state.update({thr_key: thr_default}))
 min_area = st.sidebar.slider("Minimalna powierzchnia obszaru [m²]", 0, 200, 0, 5,
                              help="Pomija obszary zmian mniejsze niż podana powierzchnia (np. pojedyncze piksele, "
-                                  "małe obiekty gospodarcze). 0 - bez filtrowania, tak jak w ocenie modelu. "
-                                  "Działa tylko przy znanej rozdzielczości obrazów.")
+                                  "małe obiekty gospodarcze). 0 - bez filtrowania, tak jak w ocenie modelu.")
 
 st.sidebar.subheader("Nakładka zmian")
-color_name = st.sidebar.selectbox("Kolor", list(P.OVERLAY_COLORS) + ["własny"],
+color_name = st.sidebar.selectbox("Kolor", list(P.OVERLAY_COLORS),
                                   help="Magenta i cyjan praktycznie nie występują w krajobrazie, więc najlepiej "
                                        "kontrastują z roślinnością, glebą i dachami.")
-if color_name == "własny":
-    hexc = st.sidebar.color_picker("Wybierz kolor", "#FF00FF")
-    color = tuple(int(hexc[i:i + 2], 16) for i in (1, 3, 5))
-else:
-    color = P.OVERLAY_COLORS[color_name]
+color = P.OVERLAY_COLORS[color_name]
 style = st.sidebar.radio("Sposób zaznaczenia", ["wypełnienie", "kontur"], horizontal=True,
                          help="Kontur pozostawia widoczny budynek pod zaznaczeniem.")
 alpha = st.sidebar.slider("Krycie wypełnienia", 0.2, 1.0, 1.0, 0.05, disabled=(style == "kontur"))
-TILE, OVERLAP = 1024, 128  # okno przesuwne: kafel i zakładka w pikselach
 
 # Dane wejściowe
 
@@ -311,7 +262,7 @@ if mode.endswith("LEVIR-CD+"):
     pid = st.selectbox("Identyfikator pary", ids, help="Pary zbioru testowego mają prefiks train_ (nazwy z wydania zbioru).")
     r = rows[ids.index(pid)]
     base = resolve(root)
-    t1_path, t2_path, gsd = base / r["path_A"], base / r["path_B"], geo.MODEL_GSD
+    t1_path, t2_path = base / r["path_A"], base / r["path_B"]
     swap = st.checkbox("Odwróć kolejność obrazów (ocena wykrywania zaniku zabudowy)", value=False,
                        help="Obraz późniejszy podawany jest jako T1, a wcześniejszy jako T2: powstanie budynku staje się "
                             "jego zanikiem, a maska referencyjna pozostaje poprawna.")
@@ -323,7 +274,6 @@ if mode.endswith("LEVIR-CD+"):
         ref_mask = ref_mask[..., 0]
     pair_key = ("test", pid, swap)
 else:
-    gsd = None
     with st.expander("Skąd wziąć zobrazowania GeoTIFF?"):
         st.markdown(DATA_HELP)
     c1, c2 = st.columns(2)
@@ -336,23 +286,17 @@ else:
                 "odczytywana jest z plików.")
         st.stop()
     tmp = Path(tempfile.mkdtemp(prefix="georef_"))
-    t1_path, t2_path = tmp / "t1.tif", tmp / "t2.tif"
+    t1_path, t2_path = tmp / "T1.tif", tmp / "T2.tif"  # te nazwy widać w komunikatach o błędach
     t1_path.write_bytes(up1.getvalue())
     t2_path.write_bytes(up2.getvalue())
     pair_key = ("geotiff", up1.name, up1.size, up2.name, up2.size)
 
-run_key = (pair_key, str(ckpts[choice][1]), device)
+run_key = pair_key
 if st.button("Analizuj", type="primary") or st.session_state.get("run_key") == run_key:
     if st.session_state.get("run_key") != run_key:
         try:
-            pair = geo.load_pair(t1_path, t2_path, gsd)
-            # bez współrzędnych nie znamy rozdzielczości, a w interfejsie nie ma jak jej podać
-            if pair_key[0] == "geotiff" and not pair.is_geo:
-                raise geo.PairError("pliki nie zawierają układu współrzędnych. Interfejs analizuje tylko pary "
-                                    "GeoTIFF; obrazy bez georeferencji można przetworzyć poleceniem "
-                                    "python -m src.predict z parametrem --gsd.")
             with st.spinner("Wykrywanie zmian..."):
-                res = P.analyze_pair(predictor, pair, tile=TILE, overlap=OVERLAP)
+                res = P.analyze_files(predictor, t1_path, t2_path)
         except geo.PairError as e:
             st.error(f"Nie można przeanalizować tej pary: {e}")
             st.stop()
@@ -434,7 +378,7 @@ if ref_mask is not None:
 
 with tabs["Informacje techniczne"]:
     st.caption("Parametry modelu i przetwarzania tej pary - pozwalają odtworzyć wynik.")
-    st.table(tech_table(predictor, res, stats, TILE, OVERLAP))
+    st.table(tech_table(predictor, res, stats))
 
 st.subheader("Pobierz wyniki")
 dl = st.columns(5 if res.pair.is_geo else 4)

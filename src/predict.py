@@ -3,10 +3,8 @@
 Obrazy idą do sieci w 0,5 m/piksel, oknem przesuwnym z zakładką. Mapa prawdopodobieństwa wraca
 potem na siatkę wejściową i jest progowana progiem dobranym na walidacji.
 
-  python -m src.predict --t1 t1.tif --t2 t2.tif --out outputs\\predict\\demo1
-  python -m src.predict --t1 A.png --t2 B.png --gsd 0.5 --out outputs\\predict\\demo2
-  python -m src.predict --split test --out outputs\\predict\\test_check   # cały test z miarami
-  python -m src.predict --dir moje_dane --out outputs\\predict\\moje      # A/, B/, opcjonalnie label/
+  python -m src.predict --t1 t1.tif --t2 t2.tif --out outputs\\predict\\demo
+  python -m src.predict --test --out outputs\\predict\\test_check   # cały zbiór testowy LEVIR-CD+ z miarami
 """
 from __future__ import annotations
 
@@ -26,6 +24,7 @@ from . import geo
 from . import transforms
 
 DEFAULT_MODEL = "models/model_koncowy.pt"  # tworzy go python -m src.export_model
+TILE, OVERLAP = 1024, 128                  # okno przesuwne: kafel i zakładka w pikselach
 
 # kolory mapy błędów - te same w src.evaluate i w aplikacji
 ERROR_COLORS = {"tp": (255, 255, 255), "fp": (235, 104, 52), "fn": (42, 120, 214)}
@@ -59,7 +58,7 @@ def blend_weights(h: int, w: int, overlap: int) -> np.ndarray:
     return np.outer(ramp(h), ramp(w))
 
 
-def sliding_window(a: np.ndarray, b: np.ndarray, predict_batch, tile: int = 1024, overlap: int = 128,
+def sliding_window(a: np.ndarray, b: np.ndarray, predict_batch, tile: int = TILE, overlap: int = OVERLAP,
                    batch_size: int = 2) -> np.ndarray:
     """Mapa prawdopodobieństwa dla pary obrazów dowolnego rozmiaru.
 
@@ -83,21 +82,18 @@ def sliding_window(a: np.ndarray, b: np.ndarray, predict_batch, tile: int = 1024
 
 # Statystyki i obrazki
 
-def change_stats(mask: np.ndarray, gsd: float | None, valid: np.ndarray | None = None) -> dict:
+def change_stats(mask: np.ndarray, gsd: float, valid: np.ndarray | None = None) -> dict:
     """valid: piksele, w których oba obrazy mają dane - tylko one liczą się do analizowanej powierzchni."""
     lab, n = ndimage.label(mask, structure=np.ones((3, 3), dtype=int))  # 8-sąsiedztwo, jak w data_check
     sizes = np.bincount(lab.ravel())[1:] if n else np.array([], dtype=int)
     px = int(mask.sum())
     n_valid = int(valid.sum()) if valid is not None else int(mask.size)
-    stats = {"height_px": int(mask.shape[0]), "width_px": int(mask.shape[1]),
-             "change_px": px, "change_fraction": px / max(n_valid, 1), "n_objects": int(n),
-             "largest_object_px": int(sizes.max()) if n else 0, "nodata_px": int(mask.size) - n_valid,
-             "gsd_m": gsd, "change_area_m2": None, "largest_object_m2": None, "analysed_area_m2": None}
-    if gsd:
-        a = gsd * gsd
-        stats.update(change_area_m2=px * a, largest_object_m2=stats["largest_object_px"] * a,
-                     analysed_area_m2=n_valid * a)
-    return stats
+    largest = int(sizes.max()) if n else 0
+    a = gsd * gsd
+    return {"height_px": int(mask.shape[0]), "width_px": int(mask.shape[1]),
+            "change_px": px, "change_fraction": px / max(n_valid, 1), "n_objects": int(n),
+            "largest_object_px": largest, "nodata_px": int(mask.size) - n_valid, "gsd_m": gsd,
+            "change_area_m2": px * a, "largest_object_m2": largest * a, "analysed_area_m2": n_valid * a}
 
 
 def overlay(img: np.ndarray, mask: np.ndarray, alpha: float = 1.0, color=OVERLAY_COLOR,
@@ -135,7 +131,7 @@ def object_columns(crs=None) -> dict[str, str]:
             "lat": "Szerokość geogr. środka [°, WGS84]", "lon": "Długość geogr. środka [°, WGS84]"}
 
 
-def change_objects(mask: np.ndarray, gsd: float | None, crs=None, transform=None) -> list[dict]:
+def change_objects(mask: np.ndarray, gsd: float, crs=None, transform=None) -> list[dict]:
     """Obszary zmian od największego. Przy georeferencji dochodzą współrzędne środka (układ pliku i WGS84)."""
     lab, n = ndimage.label(mask, structure=np.ones((3, 3), dtype=int))
     if n == 0:
@@ -145,7 +141,7 @@ def change_objects(mask: np.ndarray, gsd: float | None, crs=None, transform=None
     cents = ndimage.center_of_mass(mask, lab, idx)
     rows = []
     for sz, (r, c) in zip(sizes, cents):
-        rows.append({"px": int(sz), "m2": float(sz * gsd * gsd) if gsd else None,
+        rows.append({"px": int(sz), "m2": float(sz * gsd * gsd),
                      "wiersz": round(float(r), 1), "kolumna": round(float(c), 1)})
     if transform is not None:
         # +0.5: transformacja wskazuje narożnik piksela, a nas interesuje jego środek
@@ -181,17 +177,6 @@ def confusion(mask: np.ndarray, ref: np.ndarray) -> dict:
 
 # Model
 
-def find_threshold(checkpoint: Path) -> tuple[float, str]:
-    """Próg z walidacji, który src.evaluate zapisał w eval_test/metrics.json obok punktu kontrolnego."""
-    for sub in ("eval_test", "eval_val"):
-        f = checkpoint.parent / sub / "metrics.json"
-        if f.exists():
-            t = json.loads(f.read_text(encoding="utf-8")).get("threshold_from_val")
-            if t is not None:
-                return float(t), "próg dobrany na walidacji"
-    return 0.5, "próg domyślny 0,5 (model nie był oceniany na walidacji)"
-
-
 class Predictor:
     """Wczytuje punkt kontrolny i liczy mapę prawdopodobieństwa dla par obrazów uint8 (H x W x 3).
 
@@ -225,7 +210,7 @@ class Predictor:
             self.threshold = float(ckpt["threshold"])
             self.threshold_source = "próg dobrany na walidacji"
         else:
-            self.threshold, self.threshold_source = find_threshold(self.checkpoint)
+            self.threshold, self.threshold_source = 0.5, "próg domyślny 0,5 (brak progu w pliku modelu)"
         self.ref_test_metrics = ckpt.get("test_metrics")  # wynik src.evaluate, do porównania w trybie wsadowym
         vm = ckpt.get("val_metrics") or {}
         self.info = {"checkpoint": str(self.checkpoint), "model": ckpt.get("model_name"),
@@ -250,7 +235,7 @@ class Predictor:
                 prob = prob + torch.sigmoid(logits.float())
         return (prob / len(self.models))[:, 0].cpu().numpy()
 
-    def predict_proba(self, a: np.ndarray, b: np.ndarray, tile: int = 1024, overlap: int = 128,
+    def predict_proba(self, a: np.ndarray, b: np.ndarray, tile: int = TILE, overlap: int = OVERLAP,
                       batch_size: int = 2) -> np.ndarray:
         return sliding_window(a, b, self.predict_batch, tile, overlap, batch_size)
 
@@ -270,8 +255,8 @@ class Result:
     @cached_property
     def mask(self) -> np.ndarray:
         # aplikacja pyta o maskę kilka razy na odświeżenie; zmiana progu i tak tworzy nowy Result
-        m =self.prob >= self.threshold
-        if self.min_area_m2 > 0 and self.pair.gsd:
+        m = self.prob >= self.threshold
+        if self.min_area_m2 > 0:
             m = remove_small(m, int(np.ceil(self.min_area_m2 / self.pair.gsd ** 2)))
         return m
 
@@ -291,14 +276,14 @@ class Result:
 
 
 def analyze_pair(predictor: Predictor, pair: geo.Pair, threshold: float | None = None,
-                 tile: int = 1024, overlap: int = 128) -> Result:
+                 tile: int = TILE, overlap: int = OVERLAP) -> Result:
     warnings = list(pair.warnings)
     f = geo.scale_factor(pair.gsd)
     a, b = geo.rescale(pair.a, f), geo.rescale(pair.b, f)
     if f != 1.0:
         warnings.append(f"Sieć analizuje obrazy w rozdzielczości {geo.pl(geo.MODEL_GSD)} m/piksel, na której ją uczono, "
                         f"dlatego oba obrazy przeskalowano z {geo.pl(pair.gsd, '.3g')} m do {geo.pl(geo.MODEL_GSD)} m "
-                        f"({pair.b.shape[1]} × {pair.b.shape[0]} → {b.shape[1]} × {b.shape[0]} px). Mapę zmian zapisano "
+                        f"(z {pair.b.shape[1]} × {pair.b.shape[0]} do {b.shape[1]} × {b.shape[0]} px). Mapę zmian zapisano "
                         f"z powrotem w rozdzielczości wejściowej ({geo.pl(pair.gsd, '.3g')} m).")
     t0 = time.time()
     prob = predictor.predict_proba(a, b, tile, overlap)
@@ -307,7 +292,7 @@ def analyze_pair(predictor: Predictor, pair: geo.Pair, threshold: float | None =
         prob = geo.resize_prob(prob, pair.b.shape[:2])
     if pair.valid is not None:
         # bez tego czarny brzeg kafla wychodził jako zanik wszystkiego, co jest na drugim obrazie
-        prob =np.where(pair.valid, prob, 0.0).astype(np.float32)
+        prob = np.where(pair.valid, prob, 0.0).astype(np.float32)
         nodata = 1.0 - float(pair.valid.mean())
         if nodata > NODATA_WARN_FRACTION:
             warnings.append(f"{geo.pl(100 * nodata, '.1f')}% obszaru nie ma danych w co najmniej jednym obrazie (NoData lub "
@@ -321,8 +306,8 @@ def analyze_pair(predictor: Predictor, pair: geo.Pair, threshold: float | None =
     return res
 
 
-def analyze_files(predictor: Predictor, t1, t2, gsd: float | None = None, **kw) -> Result:
-    return analyze_pair(predictor, geo.load_pair(t1, t2, gsd), **kw)
+def analyze_files(predictor: Predictor, t1, t2, **kw) -> Result:
+    return analyze_pair(predictor, geo.load_pair(t1, t2), **kw)
 
 
 def save_result(res: Result, out_dir: Path, name: str = "wynik") -> dict:
@@ -363,31 +348,22 @@ def save_result(res: Result, out_dir: Path, name: str = "wynik") -> dict:
     return stats
 
 
-# Tryb wsadowy (z miarami, jeśli są maski referencyjne)
+# Tryb wsadowy na zbiorze testowym LEVIR-CD+ (sprawdzenie zgodności z src.evaluate)
 
-def list_pairs(split: str | None, directory: str | None) -> list[tuple[str, Path, Path, Path | None]]:
+def test_pairs() -> list[tuple[str, Path, Path, Path]]:
+    import pandas as pd
+
     from .config import load_config, resolve
 
-    if split:
-        import pandas as pd
-
-        dcfg = load_config(resolve("configs/data.yaml"))
-        root = resolve(dcfg["data"]["root"])
-        df = pd.read_csv(resolve(dcfg["data"]["splits_dir"]) / f"{split}.csv", dtype={"id": str})
-        return [(r.id, root / r.path_A, root / r.path_B, root / r.path_label) for r in df.itertuples()]
-    d = Path(directory)
-    if not (d / "A").is_dir() or not (d / "B").is_dir():
-        raise SystemExit(f"Katalog {d} musi zawierać podkatalogi A/ i B/ (opcjonalnie label/).")
-    out = []
-    for fa in sorted((d / "A").iterdir()):
-        fb = d / "B" / fa.name
-        if fa.is_file() and fb.exists():
-            fl = d / "label" / fa.name
-            out.append((fa.stem, fa, fb, fl if fl.exists() else None))
-    return out
+    dcfg = load_config(resolve("configs/data.yaml"))
+    root = resolve(dcfg["data"]["root"])
+    df = pd.read_csv(resolve(dcfg["data"]["splits_dir"]) / "test.csv", dtype={"id": str})
+    return [(r.id, root / r.path_A, root / r.path_B, root / r.path_label) for r in df.itertuples()]
 
 
-def run_batch(predictor: Predictor, pairs, out_dir: Path, gsd, tile, overlap, save_images: int) -> None:
+def run_batch(predictor: Predictor, pairs, out_dir: Path) -> None:
+    import pandas as pd
+
     from .config import load_config, resolve
 
     thr_mask = load_config(resolve("configs/data.yaml"))["data"]["mask_threshold"]
@@ -395,43 +371,31 @@ def run_batch(predictor: Predictor, pairs, out_dir: Path, gsd, tile, overlap, sa
     rows, tot = [], {"tp": 0, "fp": 0, "fn": 0, "tn": 0}
     t0 = time.time()
     for i, (pid, fa, fb, fl) in enumerate(pairs, 1):
-        res = analyze_files(predictor, fa, fb, gsd, tile=tile, overlap=overlap)
+        res = analyze_files(predictor, fa, fb)
+        ref = np.array(Image.open(fl)) > thr_mask
+        if ref.ndim == 3:
+            ref = ref[..., 0]
+        c = confusion(res.mask, ref)
+        for k in tot:
+            tot[k] += c[k]
+        m = scores(**c)
         st = res.stats()
-        row = {"id": pid, **{k: st[k] for k in ("change_px", "change_fraction", "n_objects")}}
-        if fl is not None:
-            ref = np.array(Image.open(fl)) > thr_mask
-            if ref.ndim == 3:
-                ref = ref[..., 0]
-            c = confusion(res.mask, ref)
-            for k in tot:
-                tot[k] += c[k]
-            m = scores(**c)
-            row.update(ref_change_px=int(ref.sum()), precision=m["precision"], recall=m["recall"],
-                       f1=m["f1"], iou=m["iou"], **c)
-        if i <= save_images:
-            save_result(res, out_dir / "przyklady", pid)
-        rows.append(row)
+        rows.append({"id": pid, **{k: st[k] for k in ("change_px", "change_fraction", "n_objects")},
+                     "ref_change_px": int(ref.sum()), "precision": m["precision"], "recall": m["recall"],
+                     "f1": m["f1"], "iou": m["iou"], **c})
         if i % 25 == 0 or i == len(pairs):
             print(f"  {i}/{len(pairs)}  ({time.time() - t0:.0f} s)", flush=True)
-    import pandas as pd
-
     pd.DataFrame(rows).to_csv(out_dir / "per_image.csv", index=False)
-    summary = {"model": predictor.info, "n_images": len(rows), "tile": tile, "overlap": overlap,
-               "seconds": time.time() - t0}
-    if sum(tot.values()):
-        summary["metrics"] = scores(**tot)
-        m = summary["metrics"]
-        print(f"Metryki globalne (próg {predictor.threshold:.3f}): P {m['precision']:.4f}  R {m['recall']:.4f}  "
-              f"F1 {m['f1']:.4f}  IoU {m['iou']:.4f}  OA {m['oa']:.4f}  kappa {m['kappa']:.4f}")
-        ev = predictor.checkpoint.parent / "eval_test" / "metrics.json"
-        ref_m = predictor.ref_test_metrics
-        if ref_m is None and ev.exists():
-            ref_m = json.loads(ev.read_text(encoding="utf-8"))["metrics_at_threshold"]
-        if ref_m is not None:
-            diff = {k: m[k] - ref_m[k] for k in ("precision", "recall", "f1", "iou")}
-            summary["difference_vs_evaluate"] = diff
-            print("Różnica względem src.evaluate (eval_test/metrics.json przebiegu): "
-                  + "  ".join(f"{k} {v:+.5f}" for k, v in diff.items()))
+    m = scores(**tot)
+    summary = {"model": predictor.info, "n_images": len(rows), "tile": TILE, "overlap": OVERLAP,
+               "seconds": time.time() - t0, "metrics": m}
+    print(f"Metryki globalne (próg {predictor.threshold:.3f}): P {m['precision']:.4f}  R {m['recall']:.4f}  "
+          f"F1 {m['f1']:.4f}  IoU {m['iou']:.4f}  OA {m['oa']:.4f}  kappa {m['kappa']:.4f}")
+    if predictor.ref_test_metrics is not None:
+        diff = {k: m[k] - predictor.ref_test_metrics[k] for k in ("precision", "recall", "f1", "iou")}
+        summary["difference_vs_evaluate"] = diff
+        print("Różnica względem src.evaluate (miary zapisane w pliku modelu): "
+              + "  ".join(f"{k} {v:+.5f}" for k, v in diff.items()))
     (out_dir / "podsumowanie.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"Wyniki: {out_dir}")
 
@@ -442,44 +406,34 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--checkpoint", default=DEFAULT_MODEL,
                     help=f"punkt kontrolny modelu (domyślnie {DEFAULT_MODEL}, tworzony przez src.export_model)")
-    ap.add_argument("--t1", help="obraz wcześniejszy (GeoTIFF albo obraz bez georeferencji z --gsd)")
-    ap.add_argument("--t2", help="obraz późniejszy")
-    ap.add_argument("--split", choices=["train", "val", "test"], help="tryb wsadowy na podziale LEVIR-CD+")
-    ap.add_argument("--dir", help="tryb wsadowy: katalog z A/, B/ i opcjonalnie label/")
-    ap.add_argument("--limit", type=int, help="tryb wsadowy: tylko pierwsze N par")
-    ap.add_argument("--save-images", type=int, default=5, help="tryb wsadowy: ile par zapisać jako obrazy")
+    ap.add_argument("--t1", help="zobrazowanie wcześniejsze (GeoTIFF)")
+    ap.add_argument("--t2", help="zobrazowanie późniejsze (GeoTIFF)")
+    ap.add_argument("--test", action="store_true", help="tryb wsadowy na zbiorze testowym LEVIR-CD+ z miarami")
     ap.add_argument("--out", required=True, help="katalog wynikowy")
-    ap.add_argument("--gsd", type=float, help="rozdzielczość terenowa [m/piksel] obrazów bez georeferencji "
-                    "(dla GeoTIFF odczytywana z pliku)")
     ap.add_argument("--threshold", type=float, help="próg (domyślnie dobrany na walidacji)")
     ap.add_argument("--min-area", type=float, default=0.0,
                     help="pomiń obszary zmian mniejsze niż podana powierzchnia [m2] (domyślnie 0 - bez filtrowania)")
-    ap.add_argument("--tile", type=int, default=1024)
-    ap.add_argument("--overlap", type=int, default=128)
     ap.add_argument("--device", help="cuda | cpu (domyślnie automatycznie)")
     args = ap.parse_args()
 
+    if not args.test and not (args.t1 and args.t2):
+        ap.error("podaj --t1 i --t2 (pliki GeoTIFF) albo --test")
+    if not args.test and any(Path(f).suffix.lower() not in geo.GEO_SUFFIXES for f in (args.t1, args.t2)):
+        ap.error("--t1 i --t2 muszą być plikami GeoTIFF")
     if not Path(args.checkpoint).exists():
         raise SystemExit(f"Nie znaleziono modelu {args.checkpoint}. Utwórz model końcowy poleceniem "
-                         "python -m src.export_model --run runs\\<przebieg> albo podaj --checkpoint.")
+                         "python -m src.export_model albo pobierz go z wydania v1.0 repozytorium.")
     predictor = Predictor(args.checkpoint, args.device, args.threshold)
     n = predictor.info["n_networks"]
     print(f"Model {predictor.info['model']}" + (f", zespół {n} sieci" if n > 1 else "")
           + f" (epoka {predictor.info['epoch']}), {predictor.threshold_source}: "
           f"{predictor.threshold:.3f}, urządzenie {predictor.device}")
     out = Path(args.out)
-    if (args.split or args.dir) and args.gsd is None:
-        args.gsd = geo.MODEL_GSD  # LEVIR-CD+ ma 0,5 m/piksel
-    if args.split or args.dir:
-        pairs = list_pairs(args.split, args.dir)
-        if args.limit:
-            pairs = pairs[:args.limit]
-        run_batch(predictor, pairs, out, args.gsd, args.tile, args.overlap, args.save_images)
+    if args.test:
+        run_batch(predictor, test_pairs(), out)
         return
-    if not (args.t1 and args.t2):
-        ap.error("podaj --t1 i --t2 albo tryb wsadowy --split / --dir")
     try:
-        res = analyze_files(predictor, args.t1, args.t2, args.gsd, tile=args.tile, overlap=args.overlap)
+        res = analyze_files(predictor, args.t1, args.t2)
     except geo.PairError as e:
         raise SystemExit(f"Błąd danych wejściowych: {e}")
     if args.min_area > 0:
@@ -487,10 +441,8 @@ def main() -> None:
     s = save_result(res, out)
     for w in res.warnings:
         print("UWAGA:", w)
-    area = f", {s['change_area_m2']:.0f} m2" if s["change_area_m2"] is not None else ""
-    print(f"Zmiany: {s['n_objects']} obszarów, {100 * s['change_fraction']:.2f}% obrazu{area}; "
-          f"czas sieci {s['seconds']:.2f} s. Wyniki: {out}")
-
+    print(f"Zmiany: {s['n_objects']} obszarów, {100 * s['change_fraction']:.2f}% obrazu, "
+          f"{s['change_area_m2']:.0f} m2; czas sieci {s['seconds']:.2f} s. Wyniki: {out}")
 
 if __name__ == "__main__":
     main()

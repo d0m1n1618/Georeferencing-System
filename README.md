@@ -53,27 +53,24 @@ wydania v1.0: https://github.com/d0m1n1618/Georeferencing-System/releases/tag/v1
 ```powershell
 python -m src.test_predict          # testy demonstratora (10 testów)
 streamlit run app/demo.py           # interfejs w przeglądarce
-python -m src.predict --t1 T1.tif --t2 T2.tif --out outputs\predict\demo1
-python -m src.predict --t1 a.png --t2 b.png --gsd 0.5 --out outputs\predict\demo2
-python -m src.predict --split test --out outputs\predict\test_check   # cały zbiór testowy z miarami
+python -m src.predict --t1 T1.tif --t2 T2.tif --out outputs\predict\demo
+python -m src.predict --test --out outputs\predict\test_check   # cały zbiór testowy z miarami
 ```
 
 Dane wejściowe: para zobrazowań GeoTIFF tego samego obszaru w tym samym metrycznym układzie współrzędnych
 (np. UTM, PUWG 1992). Analizowana jest część wspólna zasięgów, a rozdzielczość odczytywana z pliku.
-Interfejs przyjmuje tylko GeoTIFF albo parę ze zbioru testowego LEVIR-CD+; plik TIFF bez układu współrzędnych
-odrzuca. `src.predict` z wiersza poleceń przyjmuje też parę PNG/JPG/TIFF bez georeferencji o tym samym
-rozmiarze. Rozdzielczość podaje się wtedy przez `--gsd`; bez tego obrazy są przetwarzane w oryginalnej skali,
-z ostrzeżeniem i bez powierzchni w m2.
+Jedyne pary bez georeferencji to pary PNG ze zbioru testowego LEVIR-CD+ (0,5 m). Plik TIFF bez układu
+współrzędnych i obrazy w innych formatach są odrzucane.
 
 Przetwarzanie: T1 jest przepróbkowywany na siatkę T2 (Rasterio `reproject`, interpolacja dwuliniowa), oba obrazy
 skalowane do 0,5 m filtrem Lanczosa, jeśli rozdzielczość różni się o więcej niż 10%. Mapa prawdopodobieństwa wraca
-na siatkę T2 i dopiero tam jest progowana. Próg jest zapisany w pliku modelu; dla `runs/*/best.pt` czytany
-z `eval_test/metrics.json`. Wynik: maska i nakładka PNG, statystyki JSON, lista obszarów CSV
-(`--min-area` pomija małe obszary), a dla GeoTIFF także mapa zmian GeoTIFF z georeferencją T2.
+na siatkę T2 i dopiero tam jest progowana. Próg jest zapisany w pliku modelu. Wynik: maska i nakładka PNG,
+statystyki JSON, lista obszarów CSV (`--min-area` pomija małe obszary) oraz mapa zmian GeoTIFF z georeferencją T2.
 
 W aplikacji można zmienić próg, minimalną powierzchnię obszaru oraz kolor, krycie i sposób zaznaczenia zmian.
-Modele z `runs/` są dostępne w panelu "Zaawansowane". Dla par ze zbioru testowego LEVIR-CD+ pokazywana jest
-też mapa błędów względem maski referencyjnej. Zakładka z mapą w terenie wymaga internetu (podkład OpenStreetMap).
+Dla par ze zbioru testowego LEVIR-CD+ pokazywana jest też mapa błędów względem maski referencyjnej, a kolejność
+obrazów można odwrócić (wykrywanie zaniku zabudowy). Zakładka z mapą w terenie wymaga internetu
+(podkład OpenStreetMap).
 Ustawienia serwera Streamlit są w `.streamlit/config.toml`.
 
 Para przykładowa (Marrakesz 2015/2023, Maxar Open Data, CC BY-NC 4.0):
