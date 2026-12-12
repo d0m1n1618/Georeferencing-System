@@ -265,10 +265,15 @@ pair_key = None
 
 if mode.endswith("LEVIR-CD+"):
     root, rows = test_split()
+    base = resolve(root)
+    if not (base / rows[0]["path_A"]).exists():
+        st.info("Ten tryb wymaga zbioru LEVIR-CD+, który nie jest częścią repozytorium (licencja tylko do celów "
+                f"akademickich). Zbiór należy rozpakować tak, aby istniał katalog {base / 'test'} "
+                "z podkatalogami A, B i label (README).")
+        st.stop()
     ids = [r["id"] for r in rows]
     pid = st.selectbox("Identyfikator pary", ids, help="Pary zbioru testowego mają prefiks train_ (nazwy z wydania zbioru).")
     r = rows[ids.index(pid)]
-    base = resolve(root)
     t1_path, t2_path = base / r["path_A"], base / r["path_B"]
     swap = st.checkbox("Odwróć kolejność obrazów (ocena wykrywania zaniku zabudowy)", value=False,
                        help="Obraz późniejszy podawany jest jako T1, a wcześniejszy jako T2: powstanie budynku staje się "

@@ -423,6 +423,10 @@ def main() -> None:
     if not Path(args.checkpoint).exists():
         raise SystemExit(f"Nie znaleziono modelu {args.checkpoint}. Utwórz model końcowy poleceniem "
                          "python -m src.export_model albo pobierz go z wydania v1.0 repozytorium.")
+    pairs = test_pairs() if args.test else []
+    if pairs and not pairs[0][1].exists():
+        raise SystemExit(f"Nie znaleziono zbioru testowego LEVIR-CD+ ({pairs[0][1].parents[2]}). Zbiór nie jest "
+                         "częścią repozytorium, sposób rozpakowania opisano w README.")
     predictor = Predictor(args.checkpoint, args.device, args.threshold)
     n = predictor.info["n_networks"]
     print(f"Model {predictor.info['model']}" + (f", zespół {n} sieci" if n > 1 else "")
@@ -430,7 +434,7 @@ def main() -> None:
           f"{predictor.threshold:.3f}, urządzenie {predictor.device}")
     out = Path(args.out)
     if args.test:
-        run_batch(predictor, test_pairs(), out)
+        run_batch(predictor, pairs, out)
         return
     try:
         res = analyze_files(predictor, args.t1, args.t2)

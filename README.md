@@ -34,7 +34,7 @@ Moduły w `src/`:
 - `download_maxar.py`, `download_geoportal.py` - pobieranie przykładowych par GeoTIFF
 - `visualize_*.py` - rysunki do pracy
 
-## Instalacja (Windows, PowerShell, katalog GEOREF)
+## Instalacja (Windows, PowerShell, Python 3.12, katalog z kodem)
 
 ```powershell
 python -m venv .venv
@@ -48,7 +48,9 @@ pip install -r requirements.txt
 Do samego uruchomienia demonstratora nie są potrzebne dane uczące, wystarczy plik modelu
 `models\model_koncowy.pt` (zespół trzech sieci, 240 epok, próg 0,345). Plik jest dołączony do
 wydania v1.0: https://github.com/d0m1n1618/Georeferencing-System/releases/tag/v1.0
-(SHA-256 eebb4e674c63a11afb020d57a73652c5081e77ae543233f273f50207feb8c7dd). Można go też odtworzyć poleceniami z sekcji "Model końcowy".
+(SHA-256 eebb4e674c63a11afb020d57a73652c5081e77ae543233f273f50207feb8c7dd); katalog `models` trzeba utworzyć.
+Można go też odtworzyć poleceniami z sekcji "Model końcowy". Pary testowe LEVIR-CD+ (w aplikacji i `--test`)
+wymagają rozpakowanego zbioru LEVIR-CD+, analiza par GeoTIFF działa bez niego.
 
 ```powershell
 python -m src.test_predict          # testy demonstratora (10 testów)
