@@ -152,9 +152,13 @@ def change_map(res: P.Result, mask: np.ndarray, objs: list[dict], color, show_t2
                "r": max(3.0, float(np.sqrt(o["m2"] / np.pi)))}  # koło o tej samej powierzchni
               for o in objs if "lon" in o]
     if points:
-        layers.append(pdk.Layer("ScatterplotLayer", data=points, get_position="[lon, lat]", get_radius="r",
-                                radius_units="meters", stroked=True, filled=False, get_line_color=[255, 255, 255],
-                                line_width_min_pixels=1, pickable=True))
+        ring = dict(data=points, get_position="[lon, lat]", get_radius="r", radius_min_pixels=4, stroked=True)
+        # ciemna obwódka, żeby biały okrąg był widoczny na jasnym podkładzie
+        layers.append(pdk.Layer("ScatterplotLayer", **ring, filled=False, get_line_color=[40, 40, 40],
+                                line_width_min_pixels=3))
+        # wypełnienie z alfa 1, bo bez niego podpowiedź działa tylko na samej linii
+        layers.append(pdk.Layer("ScatterplotLayer", **ring, filled=True, get_fill_color=[255, 255, 255, 1],
+                                get_line_color=[255, 255, 255], line_width_min_pixels=1.5, pickable=True))
     lat0 = float(np.mean(lats))
     # zoom tak, żeby dłuższy bok zajął ~380 px z 500; kafle podkładu mają 512 px -> 78271,5 m/px na zoomie 0
     extent_m = max(w, h) * res.pair.gsd
