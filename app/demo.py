@@ -120,7 +120,7 @@ Jeżeli pliki mają różne układy współrzędnych, trzeba najpierw przeliczy�
 """
 
 
-def change_map(res: P.Result, mask: np.ndarray, objs: list[dict], color, show_t2: bool):
+def change_map(res: P.Result, mask: np.ndarray, objs: list[dict], color, alpha: float, style: str, show_t2: bool):
     """Obraz T2, maska i środki obszarów na podkładzie OSM (pydeck)."""
     import pydeck as pdk
     from rasterio.warp import transform as warp
@@ -143,10 +143,12 @@ def change_map(res: P.Result, mask: np.ndarray, objs: list[dict], color, show_t2
     if show_t2:
         layers.append(pdk.Layer("BitmapLayer", image=data_url(Image.fromarray(res.pair.b).resize(size, Image.BILINEAR),
                                                               "JPEG"), bounds=bounds))
-    rgba = np.zeros((h, w, 4), np.uint8)
-    rgba[mask] = (*color, 200)
-    layers.append(pdk.Layer("BitmapLayer", image=data_url(Image.fromarray(rgba).resize(size, Image.NEAREST), "PNG"),
-                            bounds=bounds))
+    small = np.array(Image.fromarray(mask).resize(size, Image.NEAREST))
+    rgba = np.zeros((*small.shape, 4), np.uint8)
+    if style == "fill":
+        rgba[small] = (*color, round(255 * alpha))
+    rgba[P.outline(small, style)] = (*color, 255)
+    layers.append(pdk.Layer("BitmapLayer", image=data_url(Image.fromarray(rgba), "PNG"), bounds=bounds))
     points = [{"lon": o["lon"], "lat": o["lat"], "nr": o["nr"],
                "pow": f"{pl(o['m2'], '.0f')} m²",
                "r": max(3.0, float(np.sqrt(o["m2"] / np.pi)))}  # koło o tej samej powierzchni
@@ -252,9 +254,10 @@ if color_name == "własny":
     color = tuple(int(hexc[i:i + 2], 16) for i in (1, 3, 5))
 else:
     color = P.OVERLAY_COLORS[color_name]
-style = st.sidebar.radio("Sposób zaznaczenia", ["wypełnienie", "kontur"], horizontal=True,
-                         help="Kontur pozostawia widoczny budynek pod zaznaczeniem.")
-alpha = st.sidebar.slider("Krycie wypełnienia", 0.2, 1.0, 1.0, 0.05, disabled=(style == "kontur"))
+contour = st.sidebar.radio("Sposób zaznaczenia", ["wypełnienie", "kontur"], horizontal=True,
+                           help="Kontur pozostawia widoczny budynek pod zaznaczeniem.") == "kontur"
+style = "contour" if contour else "fill"
+alpha = st.sidebar.slider("Krycie wypełnienia", 0.2, 1.0, 1.0, 0.05, disabled=contour)
 
 # Dane wejściowe
 
@@ -328,7 +331,7 @@ for w in res.warnings:
 
 mask = res.mask
 stats = res.stats()
-ov = P.overlay(res.pair.b, mask, alpha, color, "contour" if style == "kontur" else "fill")
+ov = P.overlay(res.pair.b, mask, alpha, color, style)
 
 c1, c2, c3 = st.columns(3)
 show(c1, res.pair.a, "T1 (wcześniejszy)")
@@ -354,7 +357,7 @@ if res.pair.is_geo:
         show_t2 = st.checkbox("Pokaż obraz T2 na podkładzie mapowym", value=True)
         try:
             # klucz od pary: po zmianie progu mapa zostaje tam, gdzie ją przesunięto
-            st.pydeck_chart(change_map(res, mask, objs, color, show_t2),
+            st.pydeck_chart(change_map(res, mask, objs, color, alpha, style, show_t2),
                             key="mapa_" + str(abs(hash(st.session_state.get("run_key")))))
             st.caption("Zmiany w wybranym kolorze, białe okręgi to środki obszarów zmian (najechanie kursorem pokazuje "
                        "numer i powierzchnię, jak na liście obszarów). Podkład mapowy: © CARTO, © współtwórcy "

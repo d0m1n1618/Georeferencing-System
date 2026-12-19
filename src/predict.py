@@ -96,18 +96,20 @@ def change_stats(mask: np.ndarray, gsd: float, valid: np.ndarray | None = None) 
             "change_area_m2": px * a, "largest_object_m2": largest * a, "analysed_area_m2": n_valid * a}
 
 
+def outline(mask: np.ndarray, style: str = "fill") -> np.ndarray:
+    """Piksele obwódki zaznaczenia: 2 px dla konturu, 1 px wokół wypełnienia."""
+    return mask & ~ndimage.binary_erosion(mask, iterations=2 if style == "contour" else 1)
+
+
 def overlay(img: np.ndarray, mask: np.ndarray, alpha: float = 1.0, color=OVERLAY_COLOR,
             style: str = "fill") -> np.ndarray:
     """Zaznacza zmiany na obrazie: "fill" - wypełnienie o kryciu alpha z obwódką, "contour" - sama
     obwódka, żeby było widać, co jest pod spodem."""
     out = img.astype(np.float32).copy()
     col = np.array(color, dtype=np.float32)
-    if style == "contour":
-        edge = mask & ~ndimage.binary_erosion(mask, iterations=2)  # obwódka grubości 2 px
-    else:
+    if style == "fill":
         out[mask] = (1 - alpha) * out[mask] + alpha * col
-        edge = mask & ~ndimage.binary_erosion(mask, iterations=1)
-    out[edge] = col
+    out[outline(mask, style)] = col
     return out.astype(np.uint8)
 
 
